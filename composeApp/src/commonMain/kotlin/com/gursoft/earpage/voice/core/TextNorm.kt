@@ -119,9 +119,12 @@ object TextNorm {
         // yüzde
         s = Regex("""%\s?(\d+(?:,\d+)?)""").replace(s) { "yüzde " + it.groupValues[1] }
         // sıra sayısı: "15. yüzyıl", "3. bölüm" (ardından küçük harf ya da sayı sonu)
-        s = Regex("""(?<![\d.,])(\d{1,4})\.(?=\s+${LL})""").replace(s) { ordinalTr(it.groupValues[1].toLong()) }
-        // kesme işaretli ekler: 1990'da -> bin dokuz yüz doksanda
-        s = Regex("""(\d+)'(${L}+)""").replace(s) { it.groupValues[1] + it.groupValues[2] }
+        s = Regex("""(?<![\d.,])(\d{1,4})\.(?=\s+[${LL}])""").replace(s) { ordinalTr(it.groupValues[1].toLong()) }
+        // kesme işaretli ekler: 1990'da -> bin dokuz yüz doksanda, %85'i -> yüzde seksen beşi
+        s = Regex("""(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)'([${L}]+)""").replace(s) { m ->
+            val n = m.groupValues[1].replace(".", "").toLongOrNull() ?: return@replace m.value
+            numberTr(n) + m.groupValues[2]
+        }
         // sayılar
         s = NUM.replace(s) { m ->
             val whole = m.groupValues[1].replace(".", "")

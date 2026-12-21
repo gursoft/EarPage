@@ -274,10 +274,10 @@ abstract class Strings {
     abstract val voiceLibrary: String
     abstract val voiceLibrarySub: String
     abstract val voiceLibraryNote: String
-    abstract val download: String
-    abstract val downloading: String
+    abstract val voiceDownload: String
+    abstract val voiceDownloading: String
     abstract val installed: String
-    abstract val downloadFailed: String
+    abstract val voiceDownloadFailed: String
     abstract val deleteVoiceTitle: String
     abstract fun deleteVoiceText(name: String): String
     abstract val downloadedVoice: String
@@ -304,10 +304,10 @@ object Tr : Strings() {
     override val voiceLibrary = "Ses kütüphanesi"
     override val voiceLibrarySub = "Daha doğal okuma için indirilebilir sesler"
     override val voiceLibraryNote = "Sesler bir kez indirilir, sonra internetsiz çalışır. Telefonun hızına göre cümle başında kısa bir bekleme olabilir."
-    override val download = "İndir"
-    override val downloading = "İndiriliyor"
+    override val voiceDownload = "İndir"
+    override val voiceDownloading = "İndiriliyor"
     override val installed = "Yüklü"
-    override val downloadFailed = "İndirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+    override val voiceDownloadFailed = "İndirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
     override val deleteVoiceTitle = "Ses silinsin mi?"
     override fun deleteVoiceText(name: String) = "$name telefondan silinecek. İstediğiniz zaman yeniden indirebilirsiniz."
     override val downloadedVoice = "indirilen ses"
@@ -588,10 +588,10 @@ object En : Strings() {
     override val voiceLibrary = "Voice library"
     override val voiceLibrarySub = "Downloadable voices for more natural reading"
     override val voiceLibraryNote = "Voices are downloaded once and then work offline. Depending on your phone, there may be a short pause before each sentence."
-    override val download = "Download"
-    override val downloading = "Downloading"
+    override val voiceDownload = "Download"
+    override val voiceDownloading = "Downloading"
     override val installed = "Installed"
-    override val downloadFailed = "Download failed. Check your internet connection and try again."
+    override val voiceDownloadFailed = "Download failed. Check your internet connection and try again."
     override val deleteVoiceTitle = "Delete voice?"
     override fun deleteVoiceText(name: String) = "$name will be removed from your phone. You can download it again any time."
     override val downloadedVoice = "downloaded voice"

@@ -99,7 +99,8 @@ fun PlayerScreen() {
     val list = rememberLazyListState()
     val bookmarked = data.bookmarks.any { it.bookId == book.id && it.page == player.page }
 
-    LaunchedEffect(Unit) { voices = state.player.voices() }
+    val installedVoices by com.gursoft.earpage.voice.VoiceManager.installed.collectAsState()
+    LaunchedEffect(installedVoices) { voices = state.player.voices() }
     LaunchedEffect(player.sleepEndsAt) { while (player.sleepEndsAt > 0) { now = nowMillis(); delay(1000) } }
     LaunchedEffect(player.sentenceIndex, player.page) {
         if (player.sentences.isNotEmpty()) list.animateScrollToItem(maxOf(0, player.sentenceIndex - 1))

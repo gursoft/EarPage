@@ -149,7 +149,7 @@ private fun VoiceCard(
             download != null && !download.failed -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${t.downloading} · ${(download.fraction * 100).toInt()}% · ${formatSize(download.bytes)}",
+                        Text("${t.voiceDownloading} · ${(download.fraction * 100).toInt()}% · ${formatSize(download.bytes)}",
                             style = Type.caption, color = C.muted)
                         ProgressLine(download.fraction)
                     }
@@ -164,8 +164,8 @@ private fun VoiceCard(
                 RoundIcon(Icons.Rounded.Delete, t.delete, onDelete, tint = C.muted)
             }
             else -> {
-                if (download?.failed == true) Text(t.downloadFailed, style = Type.caption, color = C.danger)
-                PillButton(t.download, onDownload, C.read, C.onAccent, Icons.Rounded.Download)
+                if (download?.failed == true) Text(t.voiceDownloadFailed, style = Type.caption, color = C.danger)
+                PillButton(t.voiceDownload, onDownload, C.read, C.onAccent, Icons.Rounded.Download)
             }
         }
     }

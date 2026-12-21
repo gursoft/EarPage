@@ -17,8 +17,8 @@ settings:
 
 packages:
   onnxruntime:
-    url: https://github.com/microsoft/onnxruntime-swift-package-manager
-    from: 1.20.0
+    url: https://github.com/microsoft/onnxruntime-swift-package-manager.git
+    exactVersion: 1.20.0
 
 targets:
   iosApp:

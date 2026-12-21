@@ -32,7 +32,7 @@ object TurkishG2P {
     private const val VOWELS = "aeıioöuüâîû"
     private const val FRONT = "eiöüîê"
     private val UNSTRESSED = setOf("ve", "de", "da", "ki", "mi", "mı", "mu", "mü", "bir", "ile", "ya", "ise", "gibi", "için")
-    private val FIRST_STRESS = setOf("merhaba", "değil", "nasıl", "şimdi", "yarın", "bugün", "ankara", "türkiye", "lütfen",
+    private val FIRST_STRESS = setOf("merhaba", "değil", "nasıl", "şimdi", "ankara", "türkiye", "lütfen",
         "sonra", "önce", "çünkü", "belki", "hemen", "nerede", "neden", "hangi", "kadar", "evet", "hayır", "tamam")
 
     fun isLetter(c: Char) = c.isLetter()
@@ -56,7 +56,8 @@ object TurkishG2P {
         // hecenin kapalı olup olmadığı: ünlüden sonra ünsüz ve ardından (ünsüz ya da kelime sonu)
         fun closed(k: Int): Boolean {
             val a = w.getOrNull(k + 1) ?: return false
-            if (isV(a) || a == 'ğ') return false
+            if (a == 'ğ') { val b = w.getOrNull(k + 2); return b != null && !isV(b) }
+            if (isV(a)) return false
             val b = w.getOrNull(k + 2) ?: return true
             return !isV(b)
         }
@@ -123,7 +124,7 @@ object TurkishG2P {
     private fun cons(w: String, i: Int, nextVowel: (Int) -> Char?, prevVowel: (Int) -> Char?): String {
         val c = w[i]
         val nv = nextVowel(i + 1)
-        val prevIsV = i > 0 && isV(w[i - 1])
+        val prevIsV = i > 0 && (isV(w[i - 1]) || (w[i - 1] == 'ğ' && i > 1 && isV(w[i - 2])))
         val nextIsV = i + 1 < w.length && isV(w[i + 1])
         return when (c) {
             'c' -> "dʒ"
@@ -157,9 +158,14 @@ class EnglishG2P(dict: String?) {
     fun phonemize(text: String): String =
         tokenize(text.lowercase(), { it in 'a'..'z' }).joinToString(" ") { (w, p) -> word(w) + p }
 
+    private val functionWords = setOf("a", "an", "the", "of", "to", "in", "on", "at", "is", "are", "was", "were", "and", "or",
+        "but", "for", "with", "as", "by", "it", "its", "this", "that", "be", "from", "his", "her", "he", "she", "we", "they",
+        "you", "i", "me", "my", "your", "our", "their", "them", "him", "us", "has", "have", "had", "do", "does", "did", "not")
+
     fun word(w: String): String {
         val arpa = lexicon[w] ?: lexicon[w.replace("'", "")] ?: return fallback(w)
-        return arpaToIpa(arpa)
+        val ipa = arpaToIpa(arpa)
+        return if (w in functionWords) ipa.replace("ˈ", "").replace("ˌ", "") else ipa
     }
 
     private fun arpaToIpa(arpa: String): String {
