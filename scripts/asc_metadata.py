@@ -187,11 +187,17 @@ if res.get("data"):
 else:
     problems.append("Geçerli derleme bulunamadı")
 
-# ---- Fiyat: ücretsiz ----
+# ---- Fiyat (metadata.json price_usd) ----
 st, res = api("GET", f"/v1/apps/{APP_ID}/appPricePoints?filter[territory]=USA&limit=200")
-free = next((p for p in res.get("data", []) if float(p["attributes"]["customerPrice"]) == 0.0), None)
+PRICE = float(META.get("price_usd", "0"))
+free = None
+while True:
+    free = next((p for p in res.get("data", []) if abs(float(p["attributes"]["customerPrice"]) - PRICE) < 0.001), None)
+    nxt = res.get("links", {}).get("next")
+    if free or not nxt: break
+    st, res = api("GET", nxt)
 if free:
-    must("Fiyat: ücretsiz", *api("POST", "/v1/appPriceSchedules", {
+    must(f"Fiyat: {PRICE} USD", *api("POST", "/v1/appPriceSchedules", {
         "data": {"type": "appPriceSchedules", "relationships": {
             "app": {"data": {"type": "apps", "id": APP_ID}},
             "baseTerritory": {"data": {"type": "territories", "id": "USA"}},

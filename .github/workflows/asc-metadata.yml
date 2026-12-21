@@ -7,6 +7,10 @@ on:
         description: Yalnız yaş derecelendirmesi
         required: false
         default: ''
+      only_price:
+        description: Yalnız fiyat
+        required: false
+        default: ''
 
 jobs:
   metadata:
@@ -29,4 +33,4 @@ jobs:
           ONLY_AGE: ${{ inputs.only_age }}
         run: |
           pip install --quiet pyjwt cryptography
-          python3 scripts/asc_metadata.py
+          if [ -n "${{ inputs.only_price }}" ]; then python3 scripts/asc_price.py; else python3 scripts/asc_metadata.py; fi
