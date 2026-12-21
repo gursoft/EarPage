@@ -57,16 +57,28 @@ jobs:
           python3 -m pip install --quiet --break-system-packages pyjwt cryptography
           python3 scripts/asc_setup.py
 
+      - name: ONNX Runtime (iOS) önbellekten
+        id: ort
+        uses: actions/cache/restore@v4
+        with:
+          path: iosApp/ORT
+          key: ort-ios-v1.32.0-1
+
+      - name: ONNX Runtime (iOS) derle (önbellekte yoksa)
+        if: steps.ort.outputs.cache-hit != 'true'
+        run: scripts/ios/build_ort.sh v1.32.0
+
+      - name: ONNX Runtime önbelleğe kaydet
+        if: steps.ort.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: iosApp/ORT
+          key: ort-ios-v1.32.0-1
+
       - name: Xcode projesini üret
         run: |
           brew install xcodegen
           cd iosApp && xcodegen
-
-      - name: Swift paketleri
-        run: |
-          git config --global -l || true
-          git ls-remote https://github.com/microsoft/onnxruntime-swift-package-manager.git 2>&1 | grep -E "1\.20\.0|fatal" | head -3 || true
-          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scmProvider system
 
       - name: Arşivle (imzalı)
         run: |
@@ -76,7 +88,7 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath build/EarPage.xcarchive \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates -scmProvider system \
+            -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             archive | tee build/xcodebuild.log | grep -E "error:|warning: .*Kotlin|BUILD|ARCHIVE" || true
           test -d build/EarPage.xcarchive || { tail -200 build/xcodebuild.log; exit 1; }

@@ -1,6 +1,6 @@
 import Foundation
 import AVFoundation
-import onnxruntime_objc
+
 import ComposeApp
 
 /// İndirilebilir ses motorları için: ONNX Runtime oturumları, ham ses çalma ve ilerlemeli indirme.
