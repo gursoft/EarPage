@@ -62,14 +62,21 @@ jobs:
           brew install xcodegen
           cd iosApp && xcodegen
 
+      - name: Swift paketleri
+        run: |
+          git config --global -l || true
+          git ls-remote https://github.com/microsoft/onnxruntime-swift-package-manager.git 2>&1 | grep -E "1\.20\.0|fatal" | head -3 || true
+          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scmProvider system
+
       - name: Arşivle (imzalı)
         run: |
+          mkdir -p build
           chmod +x gradlew
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/EarPage.xcarchive \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates \
+            -allowProvisioningUpdates -scmProvider system \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             archive | tee build/xcodebuild.log | grep -E "error:|warning: .*Kotlin|BUILD|ARCHIVE" || true
           test -d build/EarPage.xcarchive || { tail -200 build/xcodebuild.log; exit 1; }
