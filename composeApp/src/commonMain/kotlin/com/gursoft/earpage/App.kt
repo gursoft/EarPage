@@ -114,6 +114,7 @@ fun App() {
                             Screen.Search -> SearchScreen()
                             Screen.Import -> ImportScreen()
                             Screen.Settings -> SettingsScreen()
+                            Screen.Voices -> com.gursoft.earpage.ui.screens.VoicesScreen()
                         }
                     }
                 }

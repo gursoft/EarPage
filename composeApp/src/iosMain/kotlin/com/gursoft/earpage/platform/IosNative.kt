@@ -12,6 +12,11 @@ interface DataCallback { fun onResult(data: NSData?) }
 interface StringCallback { fun onResult(value: String?) }
 interface BoolCallback { fun onResult(ok: Boolean) }
 
+interface ProgressCallback { fun onProgress(got: Long, total: Long) }
+
+/** ortRun sonucu: shapesJson = [{"type":0|1,"shape":[..]}] (çıkış sırasıyla), datas = ham veriler; hata varsa message. */
+interface OrtResult { fun onResult(shapesJson: String?, datas: List<NSData>?, message: String?) }
+
 interface SpeechEvents {
     fun onStart(id: String)
     fun onDone(id: String)
@@ -47,6 +52,18 @@ interface IosNative {
     fun speechSpeak(text: String, id: String, rate: Float, voiceId: String?, language: String)
     fun speechStop()
     fun nowPlaying(title: String?, subtitle: String?, playing: Boolean)
+
+    /* Yerel ses motorları (ONNX Runtime) ve ham ses çalma */
+    /** Modeli açar, tutamaç döndürür (hata: null). */
+    fun ortLoad(path: String): String?
+    /** specJson: {"inputs":[{"name":"","type":0 (float) | 1 (int64),"shape":[..]}],"outputs":["",..]}; eşzamanlı. */
+    fun ortRun(handle: String, specJson: String, datas: List<NSData>, result: OrtResult)
+    fun ortClose(handle: String)
+    /** float32 mono örnekler; çalma bitince done(true), durdurulursa done(false). */
+    fun pcmPlay(data: NSData, sampleRate: Int, done: BoolCallback)
+    fun pcmStop()
+    /** İlerlemeli indirme (doğrulama yok); hata olursa yarım dosya silinir. */
+    fun downloadProgress(url: String, dest: String, progress: ProgressCallback, done: BoolCallback)
 
     /* Arayüz */
     /** JSON: [{"path":"","name":"","size":0}] (dosyalar books klasörüne kopyalanmış olur) */

@@ -40,6 +40,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.pdfbox.android)
             implementation(libs.mlkit.text.recognition)
+            implementation(libs.onnxruntime.android)
         }
     }
 }

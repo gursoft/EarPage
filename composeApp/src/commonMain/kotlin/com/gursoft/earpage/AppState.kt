@@ -40,6 +40,7 @@ sealed interface Screen {
     data object Search : Screen
     data object Import : Screen
     data object Settings : Screen
+    data object Voices : Screen
 }
 
 data class ImportJob(

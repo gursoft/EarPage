@@ -270,6 +270,28 @@ abstract class Strings {
     abstract val reader0: String
     abstract val defaultVoiceSetting: String
 
+    // İndirilebilir sesler
+    abstract val voiceLibrary: String
+    abstract val voiceLibrarySub: String
+    abstract val voiceLibraryNote: String
+    abstract val download: String
+    abstract val downloading: String
+    abstract val installed: String
+    abstract val downloadFailed: String
+    abstract val deleteVoiceTitle: String
+    abstract fun deleteVoiceText(name: String): String
+    abstract val downloadedVoice: String
+    abstract val voicePreparing: String
+    abstract val voiceLoadFailed: String
+    abstract val voiceTryIt: String
+    abstract val useVoice: String
+    abstract val inUse: String
+    abstract val voiceSample: String
+    abstract val langTurkish: String
+    abstract val langEnglish: String
+    abstract fun voiceDesc(engine: String): String
+    abstract fun installedCount(n: Int): String
+
     // Bildirim
     abstract val notifChannel: String
     abstract val notifChannelDesc: String
@@ -278,6 +300,32 @@ abstract class Strings {
 object Tr : Strings() {
     override val code = "tr"
     override val ttsLanguage = "tr-TR"
+
+    override val voiceLibrary = "Ses kütüphanesi"
+    override val voiceLibrarySub = "Daha doğal okuma için indirilebilir sesler"
+    override val voiceLibraryNote = "Sesler bir kez indirilir, sonra internetsiz çalışır. Telefonun hızına göre cümle başında kısa bir bekleme olabilir."
+    override val download = "İndir"
+    override val downloading = "İndiriliyor"
+    override val installed = "Yüklü"
+    override val downloadFailed = "İndirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+    override val deleteVoiceTitle = "Ses silinsin mi?"
+    override fun deleteVoiceText(name: String) = "$name telefondan silinecek. İstediğiniz zaman yeniden indirebilirsiniz."
+    override val downloadedVoice = "indirilen ses"
+    override val voicePreparing = "Ses hazırlanıyor…"
+    override val voiceLoadFailed = "Ses açılamadı, telefonun sesiyle devam ediliyor."
+    override val voiceTryIt = "Dinle"
+    override val useVoice = "Kullan"
+    override val inUse = "Kullanılıyor"
+    override val voiceSample = "Merhaba! Kitabınızı bu sesle okuyabilirim."
+    override val langTurkish = "Türkçe"
+    override val langEnglish = "İngilizce"
+    override fun voiceDesc(engine: String) = when (engine) {
+        "piper" -> "Piper · açık kaynak, hızlı"
+        "ema" -> "EMA Lightning · Türkçe, 48 kHz"
+        "antalia" -> "Antalia Mini · Türkçe, 48 kHz"
+        else -> engine
+    }
+    override fun installedCount(n: Int) = if (n == 0) "Yüklü ses yok" else "$n ses yüklü"
     override val close = "Kapat"
     override val save = "Kaydet"
     override val cancel = "Vazgeç"
@@ -536,6 +584,32 @@ object Tr : Strings() {
 object En : Strings() {
     override val code = "en"
     override val ttsLanguage = "en-US"
+
+    override val voiceLibrary = "Voice library"
+    override val voiceLibrarySub = "Downloadable voices for more natural reading"
+    override val voiceLibraryNote = "Voices are downloaded once and then work offline. Depending on your phone, there may be a short pause before each sentence."
+    override val download = "Download"
+    override val downloading = "Downloading"
+    override val installed = "Installed"
+    override val downloadFailed = "Download failed. Check your internet connection and try again."
+    override val deleteVoiceTitle = "Delete voice?"
+    override fun deleteVoiceText(name: String) = "$name will be removed from your phone. You can download it again any time."
+    override val downloadedVoice = "downloaded voice"
+    override val voicePreparing = "Preparing voice…"
+    override val voiceLoadFailed = "The voice could not be opened; continuing with the phone's voice."
+    override val voiceTryIt = "Listen"
+    override val useVoice = "Use"
+    override val inUse = "In use"
+    override val voiceSample = "Hello! I can read your book in this voice."
+    override val langTurkish = "Turkish"
+    override val langEnglish = "English"
+    override fun voiceDesc(engine: String) = when (engine) {
+        "piper" -> "Piper · open source, fast"
+        "ema" -> "EMA Lightning · Turkish, 48 kHz"
+        "antalia" -> "Antalia Mini · Turkish, 48 kHz"
+        else -> engine
+    }
+    override fun installedCount(n: Int) = if (n == 0) "No voices installed" else "$n installed"
     override val close = "Close"
     override val save = "Save"
     override val cancel = "Cancel"

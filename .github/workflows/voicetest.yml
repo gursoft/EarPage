@@ -1,0 +1,42 @@
+name: Ses motorları - Kotlin hattı testi
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Paketler
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet ema-lightning antalia-mini onnx onnxruntime cmudict huggingface_hub numpy soundfile faster-whisper
+      - name: Modelleri ONNX'e çevir (test vektörleriyle)
+        run: python3 scripts/voices/export_voices.py dist/voices
+      - name: Piper sesleri
+        run: |
+          mkdir -p dist/piper && cd dist/piper
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main
+          for v in tr/tr_TR/dfki/medium/tr_TR-dfki-medium en/en_US/lessac/medium/en_US-lessac-medium; do
+            curl -sSL -o "$(basename $v).onnx" "$B/$v.onnx"; curl -sSL -o "$(basename $v).onnx.json" "$B/$v.onnx.json"
+          done
+          ls -la
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Kotlin hattı (uygulamanın kodu)
+        run: ./gradlew --no-daemon -p tools/voicetest run --args="$PWD/dist/voices $PWD/dist/piper $PWD/dist/out"
+      - name: Whisper ile dinle ve espeak ile karşılaştır
+        run: python3 scripts/voices/check_audio.py dist/out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voicetest-audio
+          path: dist/out

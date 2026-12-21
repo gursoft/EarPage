@@ -15,6 +15,11 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 
+packages:
+  onnxruntime:
+    url: https://github.com/microsoft/onnxruntime-swift-package-manager
+    from: 1.20.0
+
 targets:
   iosApp:
     type: application
@@ -22,6 +27,9 @@ targets:
     scheme: {}
     sources:
       - path: iosApp
+    dependencies:
+      - package: onnxruntime
+        product: onnxruntime
     settings:
       base:
         PRODUCT_NAME: EarPage

@@ -73,7 +73,8 @@ fun SettingsScreen() {
     val uri = LocalUriHandler.current
 
     // Dil değişince ses adları da o dilde gelsin
-    LaunchedEffect(t.code) { voices = state.player.voices() }
+    val installedVoices by com.gursoft.earpage.voice.VoiceManager.installed.collectAsState()
+    LaunchedEffect(t.code, installedVoices) { voices = state.player.voices() }
 
     val booksBytes = data.books.sumOf { it.sizeBytes }
     val textBytes = remember(data.books.size, dialog) { data.books.sumOf { PlatformFiles.size(TextIndex.fileFor(it.id)) } }
@@ -118,6 +119,8 @@ fun SettingsScreen() {
         SettingsGroup {
             SettingsRow(t.defaultVoiceSetting, voices.firstOrNull { it.id == s.voiceId }?.name?.substringBefore(" (") ?: t.defaultVoice,
                 divider = false, onClick = { dialog = Dialog.Voice })
+            SettingsRow(t.voiceLibrary, t.installedCount(installedVoices.size), sub = t.voiceLibrarySub,
+                onClick = { state.navigate(com.gursoft.earpage.Screen.Voices) })
             SettingsRow(t.readingSpeed, formatRate(s.speechRate), onClick = { dialog = Dialog.Speed })
             SettingsRow(t.sleepTimer, when {
                 player.sleepMinutes == SLEEP_END_OF_PAGE -> t.endOfPage

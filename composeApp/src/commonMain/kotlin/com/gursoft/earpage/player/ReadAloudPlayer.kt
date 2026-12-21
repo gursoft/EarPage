@@ -57,7 +57,9 @@ class ReadAloudPlayer(
     private val textIndex: TextIndex,
     private val docProvider: suspend (Book) -> PdfDoc?,
 ) {
-    private val speech: Speech = createSpeech()
+    private val speech: Speech = com.gursoft.earpage.voice.NeuralSpeech(createSpeech()).also { ns ->
+        ns.onFallback = { msg -> _state.update { it.copy(message = msg) } }
+    }
     private val _state = MutableStateFlow(PlayerState(rate = repo.settings.speechRate, voiceId = repo.settings.voiceId))
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
@@ -157,6 +159,7 @@ class ReadAloudPlayer(
         val s = _state.value
         val text = s.currentSentence ?: return
         speech.speak(text, utteranceId(s), s.rate, s.voiceId, I18n.current.ttsLanguage)
+        s.sentences.getOrNull(s.sentenceIndex + 1)?.let { speech.prefetch(it, s.rate, s.voiceId) }
     }
 
     private fun utteranceId(s: PlayerState) = "${s.bookId}|${s.page}|${s.sentenceIndex}|$generation"

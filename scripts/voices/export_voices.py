@@ -449,8 +449,9 @@ def ant_glue(cfg, s_enc, s_prep, s_gen, s_voc, text, speed, noise_fn):
     dur = np.clip(np.round(np.exp(logd) / np.float32(speed)), 1, cfg["maxDurFrames"]).astype(np.int64)
     mel_len = (int(dur.sum()) + stack - 1) // stack * stack
     idx = np.minimum(np.repeat(np.arange(len(ids)), dur), len(ids) - 1)
-    cond = np.zeros((mel_len, h.shape[2]), dtype=np.float32)
-    cond[:min(mel_len, len(idx))] = h[0][idx[:mel_len]]
+    # torch expand: toplamın ötesindeki (stack dolgusu) kareler son sembolün vektörünü alır
+    idx = np.concatenate([idx, np.full(max(0, mel_len - len(idx)), len(ids) - 1)])[:mel_len]
+    cond = h[0][idx].astype(np.float32)
     ctok, cnull = s_prep.run(None, {"cond": cond[None]})
     N = mel_len // stack
     x = noise_fn(N).astype(np.float32)[None]

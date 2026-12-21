@@ -83,6 +83,8 @@ interface Speech {
     /** voiceId null ise [language] dilindeki varsayılan ses kullanılır (ör. "tr-TR"). */
     fun speak(text: String, utteranceId: String, rate: Float, voiceId: String?, language: String)
     fun stop()
+    /** Sıradaki cümleyi önceden hazırlar (yalnızca indirilen seslerde işe yarar). */
+    fun prefetch(text: String, rate: Float, voiceId: String?) {}
     /** Bildirim / kilit ekranı bilgisi. */
     fun setNowPlaying(title: String?, subtitle: String?, playing: Boolean)
     fun release()

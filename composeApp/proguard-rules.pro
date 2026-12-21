@@ -12,3 +12,7 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep,includedescriptorclasses class com.gursoft.earpage.data.**$$serializer { *; }
+
+# ONNX Runtime (JNI)
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
