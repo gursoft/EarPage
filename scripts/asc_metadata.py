@@ -98,7 +98,7 @@ if st == 200 and res.get("data"):
         if isinstance(v, bool):
             attrs[k] = False
         elif isinstance(v, str) or v is None:
-            if k in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"):
+            if k in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber"):
                 continue
             attrs[k] = "NONE"
     for attempt in range(4):
