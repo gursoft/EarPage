@@ -1,0 +1,32 @@
+{
+  "copyright": "2026 Gursoft",
+  "primaryCategory": "BOOKS",
+  "secondaryCategory": "PRODUCTIVITY",
+  "privacyPolicyUrl": "https://github.com/gursoft/EarPage/blob/main/PRIVACY.md",
+  "supportUrl": "https://www.gursoft.com",
+  "marketingUrl": "https://www.gursoft.com",
+  "review": {
+    "contactFirstName": "Hüseyin",
+    "contactLastName": "GÜRBUNAR",
+    "contactPhone": "+905058245305",
+    "contactEmail": "huseyingurbunar@gmail.com",
+    "demoAccountRequired": false,
+    "notes": "No account or sign-in is needed. To test: tap \"Add PDF\" (\"PDF ekle\") and import any PDF from the Files app, or choose \"Add from a link\" and enter a public PDF URL. Open the book and tap \"Listen\" to hear it read aloud; the spoken sentence is highlighted. The interface follows the device language (Turkish, otherwise English) and can be changed in Settings. All data stays on the device."
+  },
+  "localizations": {
+    "en-US": {
+      "name": "EarPage",
+      "subtitle": "PDF Reader & Read Aloud",
+      "promotionalText": "Read your PDFs, and when your eyes get tired, let EarPage read them aloud — sentence by sentence, from exactly where you stopped.",
+      "keywords": "pdf,reader,read aloud,text to speech,tts,audiobook,listen,ebook,books,ocr,bookmarks,notes",
+      "description": "EarPage turns your PDF books into books you can read and listen to.\n\nREAD\n• Keep all your PDFs in one library with covers, progress and filters\n• Read the original pages or switch to a clean text view with your choice of font, size and line spacing\n• Light, sepia, gray and dark reading themes, brightness control and keep-screen-on\n• Bookmarks, notes, table of contents and quick page jump\n\nLISTEN\n• Read aloud with your device's voices, in Turkish, English and many other languages\n• The spoken sentence is highlighted so you never lose your place\n• Tap any sentence to jump to it, skip back 15 or forward 30 seconds\n• Speed from 0.75× to 2×, voice selection and a sleep timer\n• Keeps playing in the background with lock screen controls\n\nFIND\n• Search the text of all your books at once and jump straight to the page\n• Scanned pages are made readable and searchable with on-device text recognition\n\nPRIVATE BY DESIGN\n• No account, no ads, no tracking\n• Your files, notes and progress stay on your device\n\nImport PDFs from Files, iCloud Drive, Google Drive and other apps, or add one from a link. Day and night mode, Turkish and English interface."
+    },
+    "tr": {
+      "name": "EarPage",
+      "subtitle": "PDF Okuyucu ve Sesli Kitap",
+      "promotionalText": "PDF'lerini oku; gözlerin yorulunca EarPage sana sesli okusun. Kaldığın cümleden, okunan cümle vurgulanarak.",
+      "keywords": "pdf,kitap,okuyucu,sesli okuma,sesli kitap,dinle,metin okuma,ocr,e-kitap,yer imi,not,okuma",
+      "description": "EarPage, PDF kitaplarını hem okuyabileceğin hem dinleyebileceğin kitaplara dönüştürür.\n\nOKU\n• Tüm PDF'lerini kapakları, ilerlemesi ve filtreleriyle tek kütüphanede topla\n• Özgün sayfaları oku ya da yazı tipi, boyut ve satır aralığını seçtiğin sade metin görünümüne geç\n• Açık, sepya, gri ve koyu okuma temaları, parlaklık ayarı ve ekranı açık tutma\n• Yer imleri, notlar, içindekiler ve sayfaya hızlı geçiş\n\nDİNLE\n• Cihazının sesleriyle Türkçe, İngilizce ve birçok dilde sesli okuma\n• Okunan cümle vurgulanır, yerini hiç kaybetmezsin\n• Bir cümleye dokunarak oraya atla, 15 saniye geri ya da 30 saniye ileri sar\n• 0,75× ile 2× arası hız, ses seçimi ve uyku zamanlayıcısı\n• Arka planda çalmaya devam eder, kilit ekranından kontrol edilir\n\nBUL\n• Tüm kitaplarının metninde tek seferde ara, doğrudan sayfaya git\n• Taranmış sayfalar cihaz üzerinde metin tanıma ile okunur ve aranabilir olur\n\nGİZLİLİĞİNE SAYGILI\n• Hesap yok, reklam yok, izleme yok\n• Dosyaların, notların ve ilerlemen cihazında kalır\n\nPDF'leri Dosyalar, iCloud Drive, Google Drive ve diğer uygulamalardan ya da bir bağlantıdan ekle. Gündüz ve gece modu, Türkçe ve İngilizce arayüz."
+    }
+  }
+}
