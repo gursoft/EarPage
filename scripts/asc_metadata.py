@@ -101,8 +101,22 @@ if st == 200 and res.get("data"):
             if k in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"):
                 continue
             attrs[k] = "NONE"
-    must("Yaş derecelendirmesi", *api("PATCH", f"/v1/ageRatingDeclarations/{AGE}",
-         {"data": {"type": "ageRatingDeclarations", "id": AGE, "attributes": attrs}}))
+    for attempt in range(4):
+        st, res = api("PATCH", f"/v1/ageRatingDeclarations/{AGE}",
+                      {"data": {"type": "ageRatingDeclarations", "id": AGE, "attributes": attrs}})
+        if st in (200, 201): break
+        fixed = False
+        for e in res.get("errors", []):
+            ptr = e.get("source", {}).get("pointer", "")
+            k = ptr.rsplit("/", 1)[-1]
+            det = e.get("detail", "")
+            if k in attrs and "BOOLEAN" in det: attrs[k] = False; fixed = True
+            elif k in attrs and "STRING" in det: attrs[k] = "NONE"; fixed = True
+            elif k in attrs: attrs.pop(k); fixed = True
+        if not fixed: break
+    must("Yaş derecelendirmesi", st, res)
+    if os.environ.get("ONLY_AGE"):
+        print(json.dumps(attrs, indent=1)); sys.exit(0)
 
 # ---- Sürüm yerelleştirmeleri ve ekran görüntüleri ----
 st, res = api("GET", f"/v1/appStoreVersions/{VER}/appStoreVersionLocalizations")

@@ -2,6 +2,11 @@ name: App Store - mağaza bilgilerini güncelle
 
 on:
   workflow_dispatch:
+    inputs:
+      only_age:
+        description: Yalnız yaş derecelendirmesi
+        required: false
+        default: ''
 
 jobs:
   metadata:
@@ -20,6 +25,8 @@ jobs:
           if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P8" > "$KEY"; else printf '%s' "$P8" | base64 --decode > "$KEY"; fi
           echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
       - name: Mağaza bilgileri, görseller, derleme
+        env:
+          ONLY_AGE: ${{ inputs.only_age }}
         run: |
           pip install --quiet pyjwt cryptography
           python3 scripts/asc_metadata.py
