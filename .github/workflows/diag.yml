@@ -1,11 +1,22 @@
-name: Geçici - iOS ONNX Runtime kaynak kontrolü
+name: Geçici - ONNX Runtime iOS derleme denemesi
 on: workflow_dispatch
 jobs:
-  probe:
-    runs-on: ubuntu-latest
+  ort:
+    runs-on: macos-26
+    timeout-minutes: 150
     steps:
-      - run: |
-          curl -s "https://api.github.com/repos/microsoft/onnxruntime/releases/tags/v1.32.0" | python3 -c "import json,sys; [print(a['name'], a['size']) for a in json.load(sys.stdin)['assets']]"
-          curl -s "https://api.github.com/repos/microsoft/onnxruntime/releases/tags/v1.30.1" | python3 -c "import json,sys; [print('1.30.1', a['name'], a['size']) for a in json.load(sys.stdin)['assets'] if 'ios' in a['name'].lower() or 'apple' in a['name'].lower() or 'xcf' in a['name'].lower() or 'pod' in a['name'].lower()]"
-          curl -s "https://api.github.com/search/repositories?q=onnxruntime+swift+package+in:name" | python3 -c "import json,sys; [print(r['full_name'], r['stargazers_count'], r['pushed_at']) for r in json.load(sys.stdin).get('items',[])[:10]]"
-          nslookup download.onnxruntime.ai || true
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; cmake --version; sysctl -n hw.ncpu
+      - name: ORT derle
+        run: scripts/ios/build_ort.sh v1.32.0
+      - name: İçerik
+        run: |
+          ls -la iosApp/ORT iosApp/ORT/onnxruntime.framework iosApp/ORT/onnxruntime.framework/Headers iosApp/ORT/objc iosApp/ORT/objc/include || true
+          head -40 iosApp/ORT/objc/cxx_api.h || true
+          file iosApp/ORT/onnxruntime.framework/onnxruntime; du -sh iosApp/ORT/onnxruntime.framework
+      - uses: actions/cache/save@v4
+        with:
+          path: iosApp/ORT
+          key: ort-ios-v1.32.0-1
