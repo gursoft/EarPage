@@ -72,26 +72,74 @@ class TextIndex {
         PlatformFiles.delete(fileFor(bookId))
     }
 
-    /** PDF metnindeki satır sonlarını ve heceleme tirelerini düzeltir. */
-    private fun clean(t: String): String = t
-        .replace("\r", "")
-        .replace(Regex("(\\p{L})-\\n(\\p{L})"), "$1$2")
-        .replace(Regex("\\n{2,}"), "\u2029")
-        .replace('\n', ' ')
-        .replace('\u2029', '\n')
-        .replace(Regex("[ \\t\\u00A0]{2,}"), " ")
-        .trim()
+    /** PDF metnindeki satır sonlarını ve heceleme tirelerini düzeltir (Regex kullanmaz: iOS'ta güvenli). */
+    private fun clean(t: String): String = cleanPdfText(t)
+}
+
+internal fun cleanPdfText(input: String): String {
+    val t = input.replace("\r", "")
+    val sb = StringBuilder(t.length)
+    var i = 0
+    while (i < t.length) {
+        val c = t[i]
+        when {
+            // harf-\nharf  -> heceleme tiresini kaldır
+            c == '-' && i + 1 < t.length && t[i + 1] == '\n' && i > 0 && t[i - 1].isLetter() &&
+                i + 2 < t.length && t[i + 2].isLetter() -> { i += 2; continue }
+            c == '\n' -> {
+                var j = i
+                while (j < t.length && t[j] == '\n') j++
+                sb.append(if (j - i >= 2) '\n' else ' ')
+                i = j; continue
+            }
+            c == ' ' || c == '\t' || c == '\u00A0' -> {
+                if (sb.isEmpty() || (sb.last() != ' ' && sb.last() != '\n')) sb.append(' ')
+            }
+            else -> sb.append(c)
+        }
+        i++
+    }
+    return sb.toString().trim()
 }
 
 /** Metni seslendirmeye uygun cümlelere böler. */
 object SentenceSplitter {
-    private val boundary = Regex("(?<=[.!?…:;])\\s+(?=[\\p{Lu}\\p{N}\"“‘(«—-])|\\n+")
+    private const val ENDERS = ".!?…:;"
+    private const val OPENERS = "\"“‘(«—-"
+
+    /** Cümle sınırı: noktalama + boşluk + büyük harf/rakam/açılış işareti, ya da satır sonu. */
+    private fun rawParts(text: String): List<String> {
+        val parts = ArrayList<String>()
+        val cur = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (c == '\n') {
+                if (cur.isNotBlank()) parts += cur.toString()
+                cur.clear(); i++; continue
+            }
+            cur.append(c)
+            if (c in ENDERS && i + 1 < text.length && text[i + 1].isWhitespace() && text[i + 1] != '\n') {
+                var j = i + 1
+                while (j < text.length && text[j].isWhitespace() && text[j] != '\n') j++
+                if (j < text.length) {
+                    val n = text[j]
+                    if (n.isUpperCase() || n.isDigit() || n in OPENERS) {
+                        parts += cur.toString(); cur.clear(); i = j; continue
+                    }
+                }
+            }
+            i++
+        }
+        if (cur.isNotBlank()) parts += cur.toString()
+        return parts
+    }
 
     fun split(text: String): List<String> {
         if (text.isBlank()) return emptyList()
         val out = ArrayList<String>()
         var pending: String? = null
-        for (part in text.split(boundary)) {
+        for (part in rawParts(text)) {
             var s = part.trim()
             if (s.isEmpty()) continue
             if (pending != null) { s = "$pending $s"; pending = null }
