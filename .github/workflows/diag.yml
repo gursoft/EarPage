@@ -1,0 +1,15 @@
+name: Geçici - iOS ONNX Runtime kaynak kontrolü
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          git ls-remote https://github.com/microsoft/onnxruntime-swift-package-manager.git 2>&1 | tail -3 || true
+          for u in https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.20.0.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-objc-1.20.0.zip \
+                   https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.22.0.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-objc-1.22.0.zip; do
+            echo "$u -> $(curl -s -o /dev/null -w '%{http_code} %{size_download}' -r 0-100 -L $u)"
+          done
+          curl -s https://api.github.com/repos/microsoft/onnxruntime/releases?per_page=5 | python3 -c "import json,sys; [print(r['tag_name'], [a['name'] for a in r['assets'] if 'ios' in a['name'].lower() or 'apple' in a['name'].lower() or 'xcframework' in a['name'].lower()]) for r in json.load(sys.stdin)]"
+          curl -s https://cdn.cocoapods.org/all_pods_versions_a_3_2.txt | grep -i "onnxruntime" | head -5 || true
+          curl -sL https://raw.githubusercontent.com/CocoaPods/Specs/master/Specs/a/3/2/onnxruntime-c/1.20.0/onnxruntime-c.podspec.json | head -40 || true
