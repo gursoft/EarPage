@@ -2,6 +2,14 @@ name: Ses modelleri - ONNX'e çevir ve doğrula
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: voices-v1 sürümüne yükle (1)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   export:
@@ -25,3 +33,13 @@ jobs:
         with:
           name: voices
           path: dist/voices
+      - name: voices-v1 sürümüne yükle
+        if: inputs.publish != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist/voices
+          gh release view voices-v1 >/dev/null 2>&1 || gh release create voices-v1 --title "EarPage ses modelleri v1" \
+            --notes "EMA Lightning (Apache-2.0, canberk7/ema-lightning) ve Antalia Mini (Apache-2.0, cloud0day3/antalia-mini) modellerinin ONNX sürümleri; CMUdict (BSD). Uygulama bu dosyaları isteğe bağlı indirir."
+          gh release upload voices-v1 --clobber *.onnx *.json *.txt
+          gh release view voices-v1 --json assets --jq '.assets[] | "\(.name) \(.size)"'
