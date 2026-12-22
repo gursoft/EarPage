@@ -1,0 +1,27 @@
+name: Kitap biçimleri testi
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'composeApp/src/commonMain/kotlin/com/gursoft/earpage/books/**'
+      - 'tools/booktest/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Araçlar
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pandoc calibre >/dev/null
+      - name: Örnek kitaplar
+        run: bash scripts/books/make_samples.sh dist/books
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Çözücüleri çalıştır (uygulamanın kodu)
+        run: ./gradlew --no-daemon -p tools/booktest run --args="$PWD/dist/books"

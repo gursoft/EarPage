@@ -317,7 +317,7 @@ object Tr : Strings() {
     override val sectionTranslate = "Çeviri"
     override val translateReadAloud = "Çevirerek seslendir"
     override val translateReadAloudSub = "Kitap başka dildeyse cümleleri çevirip seçtiğiniz dilde okur"
-    override val sourceLanguage = "Kaynak dil (PDF)"
+    override val sourceLanguage = "Kaynak dil (kitap)"
     override val targetLanguage = "Hedef dil"
     override val autoDetect = "Otomatik algıla"
     override fun appLanguageOption(name: String) = "Uygulama dili ($name)"
@@ -382,13 +382,13 @@ object Tr : Strings() {
     override val tabSettings = "Ayarlar"
 
     override val skip = "Atla"
-    override val introTitles = listOf("PDF'lerini oku.\nYorulunca dinle.", "Metni takip et,\nyerini kaybetme.", "Her şey cebinde,\nçevrim dışı.")
+    override val introTitles = listOf("Kitaplarını oku.\nYorulunca dinle.", "Metni takip et,\nyerini kaybetme.", "Her şey cebinde,\nçevrim dışı.")
     override val introTexts = listOf(
         "Kitaplarını tek yerde topla, kaldığın satırdan sesli okumaya geç. İlerlemen iki modda da aynı yerde kalır.",
         "Sesli okurken okunan cümle ekranda vurgulanır. Hızı, sesi ve uyku zamanlayıcısını sen seçersin.",
         "Yer imi ve not ekle, kitap içinde ara. Taranmış sayfalar bile metin tanıma ile okunur.",
     )
-    override val addFirstPdf = "İlk PDF'ini ekle"
+    override val addFirstPdf = "İlk kitabını ekle"
     override val browseLibrary = "Kütüphaneye göz at"
 
     override val myLibrary = "Kütüphanem"
@@ -406,8 +406,8 @@ object Tr : Strings() {
     override val sortAddedShort = "Eklenme tarihi"
     override val changeView = "Görünümü değiştir"
     override val libraryEmptyTitle = "Kütüphanen boş"
-    override val libraryEmptyText = "Bir PDF ekle; okuyabilir, sesli dinleyebilir, içinde arama yapabilirsin."
-    override val addPdf = "PDF ekle"
+    override val libraryEmptyText = "Bir kitap ekle (PDF, EPUB, MOBI, FB2, TXT…); okuyabilir, sesli dinleyebilir, içinde arama yapabilirsin."
+    override val addPdf = "Kitap ekle"
     override val noBooksInFilter = "Bu filtrede kitap yok."
     override val read = "Oku"
     override val listen = "Dinle"
@@ -426,7 +426,7 @@ object Tr : Strings() {
     override val statListenTime = "dinleme süresi"
     override val statCompleted = "tamamlandı"
     override val statFinished = "Bitti"
-    override val noTextWarning = "Bu PDF'de okunabilir metin bulunamadı. Sesli dinleme ve arama için Ayarlar'dan metin tanımayı (OCR) açıp kitabı yeniden ekleyebilirsin."
+    override val noTextWarning = "Bu kitapta okunabilir metin bulunamadı. Sesli dinleme ve arama için Ayarlar'dan metin tanımayı (OCR) açıp kitabı yeniden ekleyebilirsin."
     override val continueBtn = "Okumaya devam"
     override val startBtn = "Okumaya başla"
     override val listenBtn = "Sesli dinle"
@@ -436,7 +436,7 @@ object Tr : Strings() {
     override fun notesN(n: Int) = "Notlar · $n"
     override val chapters = "Bölümler"
     override val all = "Tümü"
-    override val noOutline = "Bu PDF'de içindekiler tablosu yok. Sayfalara İçindekiler ekranından gidebilirsin."
+    override val noOutline = "Bu kitapta içindekiler tablosu yok. Sayfalara İçindekiler ekranından gidebilirsin."
     override val now = "Şimdi"
     override val readDone = "Okundu"
 
@@ -449,7 +449,7 @@ object Tr : Strings() {
     override val go = "Git"
     override val switchToText = "Metin görünümüne geç"
     override val switchToPdf = "PDF görünümüne geç"
-    override val pdfOpenFailed = "PDF açılamadı."
+    override val pdfOpenFailed = "Kitap açılamadı."
     override fun noteFor(page: Int) = "Sayfa $page için not"
     override val notePlaceholder = "Notunu yaz…"
     override val noteAdded = "Not eklendi"
@@ -511,7 +511,7 @@ object Tr : Strings() {
     override val atEndOfThisPage = "Bu sayfanın sonunda"
     override val pickBookToListen = "Bir kitap seç, kaldığın yerden okumaya başlasın."
     override val nothingToListenTitle = "Dinlenecek kitap yok"
-    override val nothingToListenText = "Önce kütüphanene bir PDF ekle, sonra buradan sesli dinlemeye başla."
+    override val nothingToListenText = "Önce kütüphanene bir kitap ekle, sonra buradan sesli dinlemeye başla."
     override val noTextOnPage = "Bu sayfada okunacak metin yok."
     override val bookFinished = "Kitap bitti"
     override val sleepStopped = "Uyku zamanlayıcı okumayı durdurdu"
@@ -520,7 +520,7 @@ object Tr : Strings() {
     override val voiceEnhanced = "gelişmiş"
     override fun voiceN(lang: String, n: Int, kind: String) = "$lang · Ses $n ($kind)"
 
-    override val noOutlinePickRange = "Bu PDF'de içindekiler tablosu yok. Bir sayfa aralığı seç:"
+    override val noOutlinePickRange = "Bu kitapta içindekiler tablosu yok. Bir sayfa aralığı seç:"
     override fun pageRange(a: Int, b: Int) = "Sayfa $a – $b"
     override fun nowAt(p: Int) = "şu an · $p"
     override val nowSuffix = "şu an"
@@ -534,7 +534,7 @@ object Tr : Strings() {
 
     override val searchHint = "Kitap, yazar veya metin içinde ara"
     override val searchEmptyTitle = "Kitaplarında ara"
-    override val searchEmptyText = "Tüm PDF'lerin metni içinde arama yapılır. Sonuca dokununca o sayfa açılır."
+    override val searchEmptyText = "Tüm kitapların metni içinde arama yapılır. Sonuca dokununca o sayfa açılır."
     override val recentSearches = "Son aramalar"
     override fun inText(n: Int, more: Boolean) = "Metin içinde · $n${if (more) "+" else ""}"
     override fun inTitles(n: Int) = "Başlıklar · $n"
@@ -545,25 +545,25 @@ object Tr : Strings() {
     override fun bookPage(title: String, p: Int) = "$title · sayfa $p"
 
     override val chooseFile = "Dosya seç"
-    override val chooseFileSub = "PDF · birden fazla seçebilirsin"
+    override val chooseFileSub = "PDF, EPUB, MOBI, AZW3, FB2, DOCX, ODT, RTF, HTML, TXT · birden fazla seçebilirsin"
     override val elsewhere = "Başka bir yerden"
     override val cloudDrives = "Bulut sürücüleri"
     override val cloudDrivesSub = "Google Drive, iCloud Drive, OneDrive…"
     override val fromLink = "Bağlantıdan ekle"
-    override val fromLinkSub = "Herkese açık bir PDF adresi"
+    override val fromLinkSub = "Herkese açık bir kitap adresi (PDF, EPUB …)"
     override val download = "İndir"
     override val uploading = "Yükleniyor"
     override val stop = "Durdur"
     override val prepareAudio = "Sesli okumaya hazırla"
     override val prepareAudioSub = "Taranmış sayfalarda metin tanıma (OCR) uygular"
     override val opening = "Açılıyor…"
-    override val openFailed = "Açılamadı: şifreli veya bozuk PDF"
+    override val openFailed = "Açılamadı: desteklenmeyen, şifreli (DRM) veya bozuk dosya"
     override val extracting = "Metin ayıklanıyor"
     override fun extractingPages(d: Int, t: Int) = "Metin ayıklanıyor · $d / $t sayfa"
     override fun addedToLibrary(title: String) = "“$title” kütüphaneye eklendi"
     override val enterValidUrl = "Geçerli bir adres girin (https://…)"
     override val downloading = "İndiriliyor…"
-    override val downloadFailed = "İndirilemedi: adres bir PDF döndürmedi"
+    override val downloadFailed = "İndirilemedi: adres bir kitap dosyası döndürmedi"
 
     override val settings = "Ayarlar"
     override val reader = "Okur"
@@ -613,7 +613,7 @@ object En : Strings() {
     override val sectionTranslate = "Translation"
     override val translateReadAloud = "Translate while reading aloud"
     override val translateReadAloudSub = "If the book is in another language, sentences are translated and read in your chosen language"
-    override val sourceLanguage = "Source language (PDF)"
+    override val sourceLanguage = "Source language (book)"
     override val targetLanguage = "Target language"
     override val autoDetect = "Detect automatically"
     override fun appLanguageOption(name: String) = "App language ($name)"
@@ -678,13 +678,13 @@ object En : Strings() {
     override val tabSettings = "Settings"
 
     override val skip = "Skip"
-    override val introTitles = listOf("Read your PDFs.\nListen when tired.", "Follow the text,\nnever lose your place.", "All in your pocket,\nworks offline.")
+    override val introTitles = listOf("Read your books.\nListen when tired.", "Follow the text,\nnever lose your place.", "All in your pocket,\nworks offline.")
     override val introTexts = listOf(
         "Keep your books in one place and switch to listening from the line you stopped at. Your progress stays in sync in both modes.",
         "While listening, the sentence being read is highlighted. You choose the speed, the voice and the sleep timer.",
         "Add bookmarks and notes, search inside books. Even scanned pages are read with text recognition.",
     )
-    override val addFirstPdf = "Add your first PDF"
+    override val addFirstPdf = "Add your first book"
     override val browseLibrary = "Browse the library"
 
     override val myLibrary = "My Library"
@@ -702,8 +702,8 @@ object En : Strings() {
     override val sortAddedShort = "Date added"
     override val changeView = "Change view"
     override val libraryEmptyTitle = "Your library is empty"
-    override val libraryEmptyText = "Add a PDF to read it, listen to it and search inside it."
-    override val addPdf = "Add PDF"
+    override val libraryEmptyText = "Add a book (PDF, EPUB, MOBI, FB2, TXT…) to read it, listen to it and search inside it."
+    override val addPdf = "Add book"
     override val noBooksInFilter = "No books in this filter."
     override val read = "Read"
     override val listen = "Listen"
@@ -722,7 +722,7 @@ object En : Strings() {
     override val statListenTime = "listening time"
     override val statCompleted = "completed"
     override val statFinished = "Done"
-    override val noTextWarning = "No readable text was found in this PDF. To listen and search, turn on text recognition (OCR) in Settings and add the book again."
+    override val noTextWarning = "No readable text was found in this book. To listen and search, turn on text recognition (OCR) in Settings and add the book again."
     override val continueBtn = "Continue"
     override val startBtn = "Start reading"
     override val listenBtn = "Listen"
@@ -732,7 +732,7 @@ object En : Strings() {
     override fun notesN(n: Int) = "Notes · $n"
     override val chapters = "Chapters"
     override val all = "All"
-    override val noOutline = "This PDF has no table of contents. You can jump to pages from the Contents screen."
+    override val noOutline = "This book has no table of contents. You can jump to pages from the Contents screen."
     override val now = "Now"
     override val readDone = "Read"
 
@@ -745,7 +745,7 @@ object En : Strings() {
     override val go = "Go"
     override val switchToText = "Switch to text view"
     override val switchToPdf = "Switch to PDF view"
-    override val pdfOpenFailed = "Couldn't open the PDF."
+    override val pdfOpenFailed = "Couldn't open the book."
     override fun noteFor(page: Int) = "Note for page $page"
     override val notePlaceholder = "Write your note…"
     override val noteAdded = "Note added"
@@ -807,7 +807,7 @@ object En : Strings() {
     override val atEndOfThisPage = "At the end of this page"
     override val pickBookToListen = "Pick a book and it will start reading from where you left off."
     override val nothingToListenTitle = "Nothing to listen to"
-    override val nothingToListenText = "Add a PDF to your library first, then start listening here."
+    override val nothingToListenText = "Add a book to your library first, then start listening here."
     override val noTextOnPage = "There's no text to read on this page."
     override val bookFinished = "Book finished"
     override val sleepStopped = "Sleep timer stopped playback"
@@ -816,7 +816,7 @@ object En : Strings() {
     override val voiceEnhanced = "enhanced"
     override fun voiceN(lang: String, n: Int, kind: String) = "$lang · Voice $n ($kind)"
 
-    override val noOutlinePickRange = "This PDF has no table of contents. Pick a page range:"
+    override val noOutlinePickRange = "This book has no table of contents. Pick a page range:"
     override fun pageRange(a: Int, b: Int) = "Pages $a – $b"
     override fun nowAt(p: Int) = "now · $p"
     override val nowSuffix = "now"
@@ -830,7 +830,7 @@ object En : Strings() {
 
     override val searchHint = "Search books, authors or text"
     override val searchEmptyTitle = "Search your books"
-    override val searchEmptyText = "Searches the text of all your PDFs. Tap a result to open that page."
+    override val searchEmptyText = "Searches the text of all your books. Tap a result to open that page."
     override val recentSearches = "Recent searches"
     override fun inText(n: Int, more: Boolean) = "In text · $n${if (more) "+" else ""}"
     override fun inTitles(n: Int) = "Titles · $n"
@@ -841,25 +841,25 @@ object En : Strings() {
     override fun bookPage(title: String, p: Int) = "$title · page $p"
 
     override val chooseFile = "Choose files"
-    override val chooseFileSub = "PDF · you can pick several"
+    override val chooseFileSub = "PDF, EPUB, MOBI, AZW3, FB2, DOCX, ODT, RTF, HTML, TXT · you can pick several"
     override val elsewhere = "From somewhere else"
     override val cloudDrives = "Cloud drives"
     override val cloudDrivesSub = "Google Drive, iCloud Drive, OneDrive…"
     override val fromLink = "Add from a link"
-    override val fromLinkSub = "A public PDF address"
+    override val fromLinkSub = "A public book address (PDF, EPUB …)"
     override val download = "Download"
     override val uploading = "Importing"
     override val stop = "Stop"
     override val prepareAudio = "Prepare for listening"
     override val prepareAudioSub = "Runs text recognition (OCR) on scanned pages"
     override val opening = "Opening…"
-    override val openFailed = "Couldn't open: encrypted or damaged PDF"
+    override val openFailed = "Couldn't open: unsupported, DRM-protected or damaged file"
     override val extracting = "Extracting text"
     override fun extractingPages(d: Int, t: Int) = "Extracting text · page $d of $t"
     override fun addedToLibrary(title: String) = "“$title” was added to your library"
     override val enterValidUrl = "Enter a valid address (https://…)"
     override val downloading = "Downloading…"
-    override val downloadFailed = "Download failed: the address didn't return a PDF"
+    override val downloadFailed = "Download failed: the address didn't return a book file"
 
     override val settings = "Settings"
     override val reader = "Reader"

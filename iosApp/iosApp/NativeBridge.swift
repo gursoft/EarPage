@@ -81,8 +81,8 @@ final class NativeBridge: NSObject, IosNative {
                 let destURL = URL(fileURLWithPath: dest)
                 try? FileManager.default.removeItem(at: destURL)
                 if (try? FileManager.default.moveItem(at: tmp, to: destURL)) != nil {
-                    let head = (try? FileHandle(forReadingFrom: destURL))?.readData(ofLength: 4)
-                    ok = head.flatMap { String(data: $0, encoding: .ascii) } == "%PDF"
+                    // biçim Kotlin tarafında içerikten doğrulanır
+                    ok = ((try? FileManager.default.attributesOfItem(atPath: destURL.path)[.size] as? NSNumber)?.int64Value ?? 0) > 0
                     if !ok { try? FileManager.default.removeItem(at: destURL) }
                 }
             }
@@ -314,9 +314,23 @@ final class NativeBridge: NSObject, IosNative {
         return top
     }
 
+    static let bookExtensions: Set<String> = ["pdf", "epub", "mobi", "azw", "azw3", "prc", "fb2", "docx", "odt", "rtf",
+                                              "html", "htm", "xhtml", "md", "markdown", "txt", "text"]
+
+    /// Seçicide gösterilen türler: PDF, EPUB, metin, HTML, RTF, Word, OpenDocument ve uzantıdan türetilen diğerleri.
+    static var bookTypes: [UTType] {
+        var t: [UTType] = [.pdf, .epub, .plainText, .html, .rtf, .text]
+        for ext in ["docx", "odt", "mobi", "azw", "azw3", "prc", "fb2", "md", "markdown", "xhtml"] {
+            if let u = UTType(filenameExtension: ext) { t.append(u) }
+        }
+        return t
+    }
+
     /// Bir dosyayı books klasörüne kopyalar.
     static func copyToBooks(_ url: URL) -> [String: Any]? {
-        let name = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(16)) + ".pdf"
+        let ext = url.pathExtension.lowercased()
+        let name = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(16)) +
+            "." + (NativeBridge.bookExtensions.contains(ext) ? ext : "pdf")
         let dest = booksDir.appendingPathComponent(name)
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -329,7 +343,7 @@ final class NativeBridge: NSObject, IosNative {
 
     func pickPdfs(done: StringCallback) {
         DispatchQueue.main.async {
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.pdf], asCopy: true)
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: NativeBridge.bookTypes, asCopy: true)
             picker.allowsMultipleSelection = true
             let delegate = PickerDelegate { urls in
                 let files = urls.compactMap { NativeBridge.copyToBooks($0) }
@@ -380,7 +394,7 @@ final class NativeBridge: NSObject, IosNative {
 
     /// "Birlikte aç" / Dosyalar uygulamasından gelen PDF.
     static func importOpened(url: URL) {
-        guard url.pathExtension.lowercased() == "pdf", let info = copyToBooks(url),
+        guard bookExtensions.contains(url.pathExtension.lowercased()), let info = copyToBooks(url),
               let path = info["path"] as? String else { return }
         let size = (info["size"] as? Int64) ?? 0
         MainViewControllerKt.handleOpenedFile(path: path, name: url.lastPathComponent, size: size)

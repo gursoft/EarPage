@@ -9,6 +9,8 @@ data class OutlineEntry(val title: String, val page: Int, val level: Int)
 
 /** Açık bir PDF belgesi. Tüm fonksiyonlar iş parçacığı güvenlidir. */
 interface PdfDoc {
+    /** PDF dışı (EPUB, TXT ...) kitaplar: sayfa çizimi yok, her zaman metin görünümü. */
+    val reflowable: Boolean get() = false
     val pageCount: Int
     val title: String?
     val author: String?

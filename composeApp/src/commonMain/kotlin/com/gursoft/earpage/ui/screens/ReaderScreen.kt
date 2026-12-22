@@ -161,7 +161,7 @@ fun ReaderScreen(bookId: String) {
         when {
             failed -> Text(S.pdfOpenFailed, style = Type.body, color = palette.text, modifier = Modifier.align(Alignment.Center))
             d == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = C.read)
-            settings.textMode -> TextModeContent(book, d, settings, palette, player, page, jumpTo,
+            settings.textMode || d.reflowable -> TextModeContent(book, d, settings, palette, player, page, jumpTo,
                 onJumpDone = { jumpTo = null }, onPage = { page = it }, onTap = { chrome = !chrome })
             else -> PdfContent(d, settings, palette, page, jumpTo,
                 onJumpDone = { jumpTo = null }, onPage = { page = it }, onTap = { chrome = !chrome },
@@ -198,7 +198,7 @@ fun ReaderScreen(bookId: String) {
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(S.addNoteHere) }, onClick = { menu = false; noteDialog = true })
                         DropdownMenuItem(text = { Text(S.goToPageEllipsis) }, onClick = { menu = false; gotoDialog = true })
-                        DropdownMenuItem(text = { Text(if (settings.textMode) S.switchToPdf else S.switchToText) },
+                        if (doc?.reflowable != true) DropdownMenuItem(text = { Text(if (settings.textMode) S.switchToPdf else S.switchToText) },
                             onClick = { menu = false; state.repo.updateSettings { it.copy(textMode = !it.textMode) } })
                         DropdownMenuItem(text = { Text(S.share) }, onClick = { menu = false; shareFile(book.path, book.title) })
                     }

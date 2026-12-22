@@ -64,8 +64,7 @@ actual suspend fun downloadFile(url: String, destPath: String): Boolean = withCo
         val dest = File(destPath)
         conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
         conn.disconnect()
-        val head = dest.inputStream().use { s -> ByteArray(4).also { s.read(it) } }
-        if (String(head) != "%PDF") { dest.delete(); false } else true
+        dest.length() > 0
     }.getOrDefault(false)
 }
 
@@ -107,16 +106,34 @@ actual fun setLightSystemBars(light: Boolean) {
     }
 }
 
+/** Seçicide gösterilen kitap türleri (fb2/azw3 gibi türler çoğu cihazda octet-stream görünür). */
+val BOOK_MIME_TYPES = arrayOf(
+    "application/pdf", "application/epub+zip", "application/x-mobipocket-ebook", "application/vnd.amazon.ebook",
+    "application/x-fictionbook+xml", "application/x-fictionbook", "text/plain", "text/markdown", "text/html",
+    "application/xhtml+xml", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/octet-stream",
+)
+
 /** Seçilen içeriği uygulamanın books klasörüne kopyalar. */
 fun copyUriToBooks(ctx: Context, uri: Uri): PickedFile? = runCatching {
     var name = "Belge.pdf"
     ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
         if (c.moveToFirst()) c.getString(0)?.let { name = it }
     }
-    val dest = File(PlatformFiles.booksDir(), randomId() + ".pdf")
+    val known = name.substringAfterLast('.', "").lowercase().takeIf { com.gursoft.earpage.books.BookFormat.fromExtension(it) != null }
+    var dest = File(PlatformFiles.booksDir(), randomId() + "." + (known ?: "bin"))
     ctx.contentResolver.openInputStream(uri)?.use { input -> dest.outputStream().use { input.copyTo(it) } }
         ?: return null
-    PickedFile(dest.absolutePath, name, dest.length())
+    // Uzantı yoksa ya da yanlışsa içerikten biçimi bul
+    val real = if (known == "pdf") com.gursoft.earpage.books.BookFormat.Pdf
+        else com.gursoft.earpage.books.BookFormat.detect(dest.readBytes(), name)
+    if (real == null) { dest.delete(); return null }
+    val want = if (real == com.gursoft.earpage.books.BookFormat.Markdown) "md" else real.name.lowercase()
+    if (com.gursoft.earpage.books.BookFormat.fromExtension(dest.extension) != real) {
+        val fixed = File(dest.parentFile, dest.nameWithoutExtension + "." + want)
+        if (dest.renameTo(fixed)) dest = fixed
+    }
+    PickedFile(dest.absolutePath, if (known != null) name else "$name.$want", dest.length())
 }.getOrNull()
 
 @Composable
@@ -131,5 +148,5 @@ actual fun rememberPdfPicker(onPicked: (List<PickedFile>) -> Unit): () -> Unit {
             callback(files)
         }
     }
-    return { launcher.launch(arrayOf("application/pdf")) }
+    return { launcher.launch(BOOK_MIME_TYPES) }
 }

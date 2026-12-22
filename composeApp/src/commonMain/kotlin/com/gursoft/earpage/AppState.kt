@@ -18,7 +18,8 @@ import com.gursoft.earpage.platform.PickedFile
 import com.gursoft.earpage.platform.PlatformFiles
 import com.gursoft.earpage.platform.downloadFile
 import com.gursoft.earpage.platform.nowMillis
-import com.gursoft.earpage.platform.openPdf
+import com.gursoft.earpage.books.openDocument
+import com.gursoft.earpage.books.BookFormat
 import com.gursoft.earpage.platform.randomId
 import com.gursoft.earpage.player.ReadAloudPlayer
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +72,7 @@ class AppState {
 
     suspend fun doc(book: Book): PdfDoc? = docMutex.withLock {
         docs.remove(book.id)?.let { docs[book.id] = it; return@withLock it }
-        val d = openPdf(book.path) ?: return@withLock null
+        val d = openDocument(book.path) ?: return@withLock null
         docs[book.id] = d
         while (docs.size > 3) {
             val oldest = docs.keys.first()
@@ -151,7 +152,7 @@ class AppState {
         if (thumbnails.containsKey(book.id) || !thumbRequested.add(book.id)) return
         scope.launch {
             thumbMutex.withLock {
-                val d = openPdf(book.path) ?: return@withLock
+                val d = openDocument(book.path) ?: return@withLock
                 try {
                     d.render(0, 360)?.let { thumbnails[book.id] = it }
                 } finally { d.close() }
@@ -176,13 +177,15 @@ class AppState {
         val jobId = randomId()
         imports.add(0, ImportJob(jobId, file.name, I18n.current.opening))
         importJobs[jobId] = scope.launch {
-            val doc = openPdf(file.path)
+            val doc = openDocument(file.path)
             if (doc == null) {
                 PlatformFiles.delete(file.path)
                 updateJob(jobId) { it.copy(status = I18n.current.openFailed, error = true) }
                 return@launch
             }
-            val fallbackTitle = file.name.removeSuffix(".pdf").removeSuffix(".PDF").replace('_', ' ').trim()
+            val ext = file.name.substringAfterLast('.', "")
+            val fallbackTitle = (if (BookFormat.fromExtension(ext) != null) file.name.substringBeforeLast('.') else file.name)
+                .replace('_', ' ').trim()
             val book = Book(
                 id = randomId(),
                 title = doc.title?.takeIf { it.length in 2..120 && !it.contains("untitled", true) } ?: fallbackTitle,
@@ -225,25 +228,34 @@ class AppState {
         if (!clean.startsWith("http://") && !clean.startsWith("https://")) {
             toast(I18n.current.enterValidUrl); return
         }
-        val name = clean.substringAfterLast('/').substringBefore('?').ifBlank { "Belge.pdf" }
+        val name = clean.substringAfterLast('/').substringBefore('?').substringBefore('#').ifBlank { "Belge.pdf" }
+        val urlExt = name.substringAfterLast('.', "").lowercase().takeIf { BookFormat.fromExtension(it) != null } ?: "pdf"
         val jobId = randomId()
         imports.add(0, ImportJob(jobId, name, I18n.current.downloading))
         scope.launch {
-            val dest = PlatformFiles.booksDir() + "/" + randomId() + ".pdf"
+            var dest = PlatformFiles.booksDir() + "/" + randomId() + "." + urlExt
             val ok = downloadFile(clean, dest)
             imports.removeAll { it.id == jobId }
-            if (ok) importOne(PickedFile(dest, if (name.endsWith(".pdf", true)) name else "$name.pdf", PlatformFiles.size(dest)), false)
-            else {
-                imports.add(0, ImportJob(jobId, name, I18n.current.downloadFailed, error = true))
-            }
-        }
+            val real = if (ok) com.gursoft.earpage.books.detectFormat(dest, name) else null
+            if (ok && real == null) PlatformFiles.delete(dest)
+            if (ok && real != null) {
+                // uzantı içerikle uyuşmuyorsa düzelt (ör. adres .php ile bitiyor)
+                val want = real.name.lowercase().let { if (it == "markdown") "md" else it }
+                if (BookFormat.fromExtension(urlExt) != real) {
+                    val fixed = dest.substringBeforeLast('.') + "." + want
+                    if (PlatformFiles.move(dest, fixed)) dest = fixed
+                }
+                importOne(PickedFile(dest, if (name.contains('.')) name else "$name.$want", PlatformFiles.size(dest)), false)
+            } else {
+                imports.add(0, ImportJob(jobId, name, if (ok) I18n.current.openFailed else I18n.current.downloadFailed, error = true))
+            }        }
     }
 
     /** Eksik dizinleri (ör. yarıda kalan içe aktarma) arka planda tamamlar. */
     private fun resumeIndexing() {
         scope.launch {
             for (b in repo.data.value.books.filter { !it.indexed }) {
-                val d = openPdf(b.path) ?: continue
+                val d = openDocument(b.path) ?: continue
                 try {
                     val has = textIndex.indexAll(b.id, d, repo.settings.ocrOnImport) { _, _ -> }
                     repo.updateBook(b.id) { it.copy(indexed = true, hasText = has) }
