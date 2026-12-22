@@ -243,7 +243,7 @@ class AppState {
                 val want = real.name.lowercase().let { if (it == "markdown") "md" else it }
                 if (BookFormat.fromExtension(urlExt) != real) {
                     val fixed = dest.substringBeforeLast('.') + "." + want
-                    if (PlatformFiles.move(dest, fixed)) dest = fixed
+                    if (com.gursoft.earpage.books.renameFile(dest, fixed)) dest = fixed
                 }
                 importOne(PickedFile(dest, if (name.contains('.')) name else "$name.$want", PlatformFiles.size(dest)), false)
             } else {
