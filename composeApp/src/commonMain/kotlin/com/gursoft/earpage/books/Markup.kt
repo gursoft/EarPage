@@ -137,7 +137,7 @@ object Markup {
             }
             val key = name.lowercase()
             out[key] = decodeEntities(value)
-            out.putIfAbsent(key.substringAfter(':'), decodeEntities(value))
+            out.putIfMissing(key.substringAfter(':'), decodeEntities(value))
         }
         return out
     }

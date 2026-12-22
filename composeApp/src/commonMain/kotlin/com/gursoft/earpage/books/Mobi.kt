@@ -91,7 +91,7 @@ object MobiParser {
             val type = r0.be32(p).toInt()
             val len = r0.be32(p + 4).toInt()
             if (len < 8 || p + len > r0.size) return out
-            out.putIfAbsent(type, r0.copyOfRange(p + 8, p + len))
+            out.putIfMissing(type, r0.copyOfRange(p + 8, p + len))
             p += len
         }
         return out

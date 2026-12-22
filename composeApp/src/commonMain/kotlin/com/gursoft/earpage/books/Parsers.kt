@@ -85,7 +85,7 @@ object EpubParser {
                     if (n.name == "a" && href != null) {
                         val p = resolvePath(base, href!!)
                         val t = buf.toString().trim().replace(Regex("\\s+"), " ")
-                        if (t.isNotEmpty()) out.putIfAbsent(p, t)
+                        if (t.isNotEmpty()) out.putIfMissing(p, t)
                         href = null
                     }
                     if (n.name == "nav") { depth--; if (depth <= 0 && out.isNotEmpty()) return }
@@ -106,7 +106,7 @@ object EpubParser {
                     "text" -> { inText = true; label = StringBuilder() }
                     "content" -> n.attrs["src"]?.let { s ->
                         val t = (pending ?: label.toString()).trim()
-                        if (t.isNotEmpty()) out.putIfAbsent(resolvePath(base, s), t)
+                        if (t.isNotEmpty()) out.putIfMissing(resolvePath(base, s), t)
                     }
                 }
                 is Node.End -> if (n.name == "text") { inText = false; pending = label.toString() }

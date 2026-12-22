@@ -94,3 +94,6 @@ internal fun urlDecode(s: String): String {
     }
     return out.toByteArray().decodeToString()
 }
+
+/** Ortak (çok platformlu) putIfAbsent karşılığı. */
+internal fun <K, V> MutableMap<K, V>.putIfMissing(key: K, value: V) { if (!containsKey(key)) put(key, value) }
