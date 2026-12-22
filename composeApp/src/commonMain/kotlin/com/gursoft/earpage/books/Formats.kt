@@ -73,7 +73,10 @@ fun parse(format: BookFormat, bytes: ByteArray): ParsedBook? = when (format) {
         val (text, heading) = Markup.toText(src)
         ParsedBook(htmlTitle(src) ?: heading, null, listOf(Chapter(null, text)), null)
     }
-    BookFormat.Markdown -> ParsedBook(null, null, PlainText.chapters(PlainText.stripMarkdown(Charsets.decode(bytes))), null)
+    BookFormat.Markdown -> Charsets.decode(bytes).let { src ->
+        val (t, a) = PlainText.frontMatter(src)
+        ParsedBook(t, a, PlainText.chapters(PlainText.stripMarkdown(src)), null)
+    }
     BookFormat.Txt -> ParsedBook(null, null, PlainText.chapters(Charsets.decode(bytes)), null)
     BookFormat.Pdf -> null
 }

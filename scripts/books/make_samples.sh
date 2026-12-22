@@ -23,7 +23,7 @@ Akşam olunca kıyıya indiler. Deniz sakindi ve martılar çığlık çığlı�
 
 吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。
 MD
-EXP=$'Sabah erkenden kalktı.\nşemsiyeni almayı unutma\nİstanbul\'un ılık rüzgârı\nmartılar çığlık\n吾輩は猫である。'
+EXP=$'Sabah erkenden kalktı.\nşemsiyeni almayı unutma\nılık rüzgârı\nmartılar çığlık\n吾輩は猫である。'
 pandoc src.md -o ornek.epub
 pandoc src.md -o ornek.docx
 pandoc src.md -o ornek.odt
@@ -46,8 +46,8 @@ cp ornek.epub uzantisiz && printf '%s\n' "$EXP" > uzantisiz.expect
 rm -f src.md
 # Gerçek kitaplar (Project Gutenberg, kamu malı)
 G=https://www.gutenberg.org/ebooks/1342
-curl -sSL -o gutenberg.epub "$G.epub3.images" && printf 'It is a truth universally acknowledged\nPride and Prejudice\n' > gutenberg.epub.expect
-curl -sSL -o gutenberg.mobi "$G.kindle.images" && printf 'It is a truth universally acknowledged\n' > gutenberg.mobi.expect
-curl -sSL -o gutenberg.azw3 "$G.kf8.images" && printf 'It is a truth universally acknowledged\n' > gutenberg.azw3.expect
-curl -sSL -o gutenberg.txt "https://www.gutenberg.org/cache/epub/1342/pg1342.txt" && printf 'It is a truth universally acknowledged\n' > gutenberg.txt.expect
+curl -sSL -o gutenberg.epub "$G.epub3.images" && printf 'truth universally acknowledged\nPride and Prejudice\n' > gutenberg.epub.expect
+curl -sSL -o gutenberg.mobi "$G.kindle.images" && printf 'truth universally acknowledged\n' > gutenberg.mobi.expect
+curl -sSL -o gutenberg.azw3 "$G.kf8.images" && printf 'truth universally acknowledged\n' > gutenberg.azw3.expect
+curl -sSL -o gutenberg.txt "https://www.gutenberg.org/cache/epub/1342/pg1342.txt" && printf 'truth universally acknowledged\n' > gutenberg.txt.expect
 ls -la

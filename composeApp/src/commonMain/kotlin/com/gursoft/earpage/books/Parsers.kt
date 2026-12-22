@@ -431,10 +431,22 @@ object PlainText {
         return false
     }
 
-    fun stripMarkdown(src: String): String {
+    /** YAML ön bilgisindeki başlık ve yazar ("title:", "author:"). */
+    fun frontMatter(src: String): Pair<String?, String?> {
+        val t = src.replace("\r\n", "\n")
+        if (!t.startsWith("---\n")) return null to null
+        val end = t.indexOf("\n---", 4).takeIf { it > 0 } ?: return null to null
+        val lines = t.substring(4, end).split('\n')
+        fun v(k: String) = lines.firstOrNull { it.startsWith("$k:") }?.substringAfter(':')?.trim()?.trim('"', '\'')?.ifEmpty { null }
+        return v("title") to v("author")
+    }
+
+    fun stripMarkdown(src0: String): String {
+        var src = src0.replace("\r\n", "\n")
+        if (src.startsWith("---\n")) src.indexOf("\n---", 4).takeIf { it > 0 }?.let { src = src.substring(it + 4) }
         val sb = StringBuilder()
         var inCode = false
-        for (line in src.replace("\r\n", "\n").split('\n')) {
+        for (line in src.split('\n')) {
             if (line.trimStart().startsWith("```")) { inCode = !inCode; continue }
             if (inCode) continue
             var l = line
