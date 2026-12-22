@@ -39,6 +39,10 @@ data class PlayerState(
     val sleepMinutes: Int = 0,
     val sleepEndsAt: Long = 0,
     val message: String? = null,
+    /** Bu sayfada çevrilen cümleler (cümle sırası -> çeviri). */
+    val translations: Map<Int, String> = emptyMap(),
+    /** Çeviri etkinse "Japonca → Türkçe" gibi bilgi. */
+    val translationInfo: String? = null,
 ) {
     val currentSentence: String? get() = sentences.getOrNull(sentenceIndex)
     /** Sayfa içi ilerleme 0..1 */
@@ -62,6 +66,13 @@ class ReadAloudPlayer(
     }
     private val _state = MutableStateFlow(PlayerState(rate = repo.settings.speechRate, voiceId = repo.settings.voiceId))
     val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    private val translator by lazy { com.gursoft.earpage.translate.createTranslator() }
+    /** Sayfanın algılanan dili (otomatik algılamada). */
+    private var pageLang: String? = null
+    private var pageText: String = ""
+    private var translateJob: Job? = null
+    private var systemVoiceLangs: Map<String, String>? = null
 
     private var sleepJob: Job? = null
     private var timeJob: Job? = null
@@ -120,8 +131,11 @@ class ReadAloudPlayer(
         val text = textIndex.page(book.id, doc, page, allowOcr = repo.settings.ocrOnImport)
         if (gen != generation) return
         val sentences = SentenceSplitter.split(text)
+        pageText = text
+        pageLang = null
         _state.update {
             it.copy(page = page, pageCount = doc.pageCount, sentences = sentences, loading = false,
+                translations = emptyMap(), translationInfo = null,
                 sentenceIndex = sentence.coerceIn(0, maxOf(0, sentences.size - 1)),
                 message = if (sentences.isEmpty()) I18n.current.noTextOnPage else null)
         }
@@ -158,14 +172,102 @@ class ReadAloudPlayer(
     private fun speakCurrent() {
         val s = _state.value
         val text = s.currentSentence ?: return
-        speech.speak(text, utteranceId(s), s.rate, s.voiceId, I18n.current.ttsLanguage)
-        s.sentences.getOrNull(s.sentenceIndex + 1)?.let { speech.prefetch(it, s.rate, s.voiceId) }
+        translateJob?.cancel()
+        if (!repo.settings.translateEnabled) {
+            if (s.translationInfo != null) _state.update { it.copy(translationInfo = null) }
+            speech.speak(text, utteranceId(s), s.rate, s.voiceId, I18n.current.ttsLanguage)
+            s.sentences.getOrNull(s.sentenceIndex + 1)?.let { speech.prefetch(it, s.rate, s.voiceId) }
+            return
+        }
+        val gen = generation
+        val idx = s.sentenceIndex
+        val id = utteranceId(s)
+        translateJob = scope.launch(Dispatchers.Main) {
+            val r = translated(idx)
+            val now = _state.value
+            if (gen != generation || now.sentenceIndex != idx || !now.playing) return@launch
+            if (r == null) {
+                speech.speak(text, id, now.rate, now.voiceId, I18n.current.ttsLanguage)
+                return@launch
+            }
+            val voice = voiceFor(r.second)
+            speech.speak(r.first, id, now.rate, voice, com.gursoft.earpage.translate.TranslationLanguages.ttsLocale(r.second))
+            // sıradaki cümleyi önceden çevir ve sesini hazırla
+            if (idx + 1 < now.sentences.size) {
+                translated(idx + 1)?.let { n -> if (gen == generation) speech.prefetch(n.first, now.rate, voice) }
+            }
+        }
+    }
+
+    private fun targetLang(): String = repo.settings.translateTo.ifEmpty { I18n.current.code }
+
+    /** Sayfanın kaynak dili (ayar ya da otomatik algılama). */
+    private suspend fun sourceLang(): String? {
+        val from = repo.settings.translateFrom
+        if (from != "auto") return from
+        pageLang?.let { return it }
+        val sample = pageText.ifBlank { _state.value.sentences.joinToString(" ") }
+        if (sample.isBlank()) return null
+        pageLang = translator.identify(sample)
+        return pageLang
+    }
+
+    /**
+     * idx'teki cümlenin çevirisi ve hedef dili. null: çeviri gerekmiyor ya da yapılamadı (asıl metin okunur).
+     * Gerekirse dil modelleri indirilir.
+     */
+    private suspend fun translated(idx: Int): Pair<String, String>? {
+        val s = _state.value
+        val sentence = s.sentences.getOrNull(idx) ?: return null
+        val to = targetLang()
+        val from = sourceLang()
+        val names = com.gursoft.earpage.translate.TranslationLanguages
+        val tr = I18n.current.code == "tr"
+        if (from == null || from == to || !names.isSupported(from) || !names.isSupported(to)) {
+            _state.update { it.copy(translationInfo = if (from == to && from != null) null else I18n.current.translateNoSource) }
+            return null
+        }
+        _state.update { it.copy(translationInfo = "${names.name(from, tr)} → ${names.name(to, tr)}") }
+        s.translations[idx]?.let { return it to to }
+        for (lang in listOf(from, to)) {
+            if (!translator.isDownloaded(lang)) {
+                _state.update { it.copy(message = I18n.current.translateModelDownloading(names.name(lang, tr))) }
+                val ok = translator.download(lang, wifiOnly = false)
+                _state.update { it.copy(message = if (ok) null else I18n.current.translateModelFailed) }
+                if (!ok) return null
+            }
+        }
+        val out = translator.translate(sentence, from, to)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (_state.value.page == s.page && _state.value.bookId == s.bookId) {
+            _state.update { it.copy(translations = it.translations + (idx to out)) }
+        }
+        return out to to
+    }
+
+    /** Seçili ses hedef dile uymuyorsa null (sistem o dilin varsayılan sesini seçer). */
+    private suspend fun voiceFor(lang: String): String? {
+        val id = _state.value.voiceId ?: return null
+        val voiceLang = if (id.startsWith("neural:")) {
+            com.gursoft.earpage.voice.VoiceCatalog.find(id.removePrefix("neural:"))?.language
+        } else {
+            val map = systemVoiceLangs ?: speech.voices().associate { it.id to it.language }.also { systemVoiceLangs = it }
+            map[id]
+        }
+        return if (voiceLang != null && voiceLang.lowercase().startsWith(lang)) id else null
+    }
+
+    /** Çeviri ayarı değişince okunan cümleyi yeniden başlatır. */
+    fun onTranslationSettingsChanged() {
+        pageLang = null
+        _state.update { it.copy(translations = emptyMap(), translationInfo = null) }
+        restartIfPlaying()
     }
 
     private fun utteranceId(s: PlayerState) = "${s.bookId}|${s.page}|${s.sentenceIndex}|$generation"
 
     private fun stopSpeaking() {
         generation++
+        translateJob?.cancel()
         speech.stop()
     }
 

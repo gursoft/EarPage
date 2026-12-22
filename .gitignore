@@ -13,3 +13,7 @@ keystore.properties
 *.keystore
 *.jks
 Payload/
+iosApp/Pods/
+iosApp/Podfile.lock
+iosApp/iosApp.xcworkspace/
+iosApp/ORT/

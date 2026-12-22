@@ -65,6 +65,14 @@ interface IosNative {
     /** İlerlemeli indirme (doğrulama yok); hata olursa yarım dosya silinir. */
     fun downloadProgress(url: String, dest: String, progress: ProgressCallback, done: BoolCallback)
 
+    /* Cihaz üzerinde çeviri (Google ML Kit Translate) ve dil algılama (NaturalLanguage) */
+    /** Baskın dilin kodu ("ja", "zh-Hans" ...) ya da null. */
+    fun languageIdentify(text: String): String?
+    fun translateIsDownloaded(lang: String): Boolean
+    fun translateDownload(lang: String, wifiOnly: Boolean, done: BoolCallback)
+    fun translateDelete(lang: String, done: BoolCallback)
+    fun translateText(text: String, from: String, to: String, done: StringCallback)
+
     /* Arayüz */
     /** JSON: [{"path":"","name":"","size":0}] (dosyalar books klasörüne kopyalanmış olur) */
     fun pickPdfs(done: StringCallback)

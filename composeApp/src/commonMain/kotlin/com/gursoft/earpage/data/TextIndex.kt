@@ -76,6 +76,13 @@ class TextIndex {
     private fun clean(t: String): String = cleanPdfText(t)
 }
 
+/** Çince, Japonca, Korece karakterleri (kelimeler arasında boşluk kullanmayan yazılar). */
+internal fun isCjk(c: Char): Boolean {
+    val k = c.code
+    return k in 0x3000..0x30FF || k in 0x3400..0x4DBF || k in 0x4E00..0x9FFF || k in 0xAC00..0xD7AF ||
+        k in 0xF900..0xFAFF || k in 0xFF00..0xFFEF || k in 0x1100..0x11FF
+}
+
 internal fun cleanPdfText(input: String): String {
     val t = input.replace("\r", "")
     val sb = StringBuilder(t.length)
@@ -89,7 +96,9 @@ internal fun cleanPdfText(input: String): String {
             c == '\n' -> {
                 var j = i
                 while (j < t.length && t[j] == '\n') j++
-                sb.append(if (j - i >= 2) '\n' else ' ')
+                if (j - i >= 2) sb.append('\n')
+                // CJK satır kaymasında boşluk eklenmez
+                else if (!(sb.isNotEmpty() && isCjk(sb.last()) && j < t.length && isCjk(t[j]))) sb.append(' ')
                 i = j; continue
             }
             c == ' ' || c == '\t' || c == '\u00A0' -> {
@@ -106,6 +115,9 @@ internal fun cleanPdfText(input: String): String {
 object SentenceSplitter {
     private const val ENDERS = ".!?…:;"
     private const val OPENERS = "\"“‘(«—-"
+    /** CJK cümle sonları: ardından boşluk gelmez. */
+    private const val CJK_ENDERS = "。！？．｡"
+    private const val CJK_CLOSERS = "」』）】〉》\"”’"
 
     /** Cümle sınırı: noktalama + boşluk + büyük harf/rakam/açılış işareti, ya da satır sonu. */
     private fun rawParts(text: String): List<String> {
@@ -119,6 +131,11 @@ object SentenceSplitter {
                 cur.clear(); i++; continue
             }
             cur.append(c)
+            if (c in CJK_ENDERS) {
+                var j = i + 1
+                while (j < text.length && text[j] in CJK_CLOSERS) { cur.append(text[j]); j++ }
+                parts += cur.toString(); cur.clear(); i = j; continue
+            }
             if (c in ENDERS && i + 1 < text.length && text[i + 1].isWhitespace() && text[i + 1] != '\n') {
                 var j = i + 1
                 while (j < text.length && text[j].isWhitespace() && text[j] != '\n') j++
@@ -152,7 +169,7 @@ object SentenceSplitter {
                 // Çok uzun cümleleri virgül / boşluk yerinden böl
                 var rest = s
                 while (rest.length > 350) {
-                    var cut = rest.lastIndexOf(", ", 330)
+                    var cut = maxOf(rest.lastIndexOf(", ", 330), rest.lastIndexOf('、', 330))
                     if (cut < 120) cut = rest.lastIndexOf(' ', 330)
                     if (cut < 60) cut = 330
                     out += rest.substring(0, cut + 1).trim()

@@ -59,7 +59,7 @@ import com.gursoft.earpage.ui.components.formatSize
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
-private enum class Dialog { None, Name, Language, Mode, Voice, Speed, Sleep, Theme, TextSize, ClearCache, ClearAll }
+private enum class Dialog { None, TranslateFrom, TranslateTo, Name, Language, Mode, Voice, Speed, Sleep, Theme, TextSize, ClearCache, ClearAll }
 
 @Composable
 fun SettingsScreen() {
@@ -129,6 +129,26 @@ fun SettingsScreen() {
             }, onClick = { dialog = Dialog.Sleep })
         }
 
+        SectionLabel(t.sectionTranslate)
+        SettingsGroup {
+            val tl = com.gursoft.earpage.translate.TranslationLanguages
+            val trUi = t.code == "tr"
+            fun setTr(f: (com.gursoft.earpage.data.Settings) -> com.gursoft.earpage.data.Settings) {
+                state.repo.updateSettings(f); state.player.onTranslationSettingsChanged()
+            }
+            SettingsRow(t.translateReadAloud, sub = t.translateReadAloudSub, divider = false, onClick = {
+                setTr { it.copy(translateEnabled = !it.translateEnabled) }
+            }) { AppSwitch(s.translateEnabled) { on -> setTr { it.copy(translateEnabled = on) } } }
+            if (s.translateEnabled) {
+                SettingsRow(t.sourceLanguage, if (s.translateFrom == "auto") t.autoDetect else tl.name(s.translateFrom, trUi),
+                    onClick = { dialog = Dialog.TranslateFrom })
+                SettingsRow(t.targetLanguage, if (s.translateTo.isEmpty()) t.appLanguageOption(tl.name(t.code, trUi)) else tl.name(s.translateTo, trUi),
+                    onClick = { dialog = Dialog.TranslateTo })
+                Text(t.translateNote, style = Type.caption, color = C.muted,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+            }
+        }
+
         SectionLabel(t.sectionReading)
         SettingsGroup {
             SettingsRow(t.readerTheme, themeNames[s.readerTheme], divider = false, onClick = { dialog = Dialog.Theme })
@@ -167,6 +187,24 @@ fun SettingsScreen() {
     val close = { dialog = Dialog.None }
     when (dialog) {
         Dialog.None -> {}
+        Dialog.TranslateFrom -> {
+            val tl = com.gursoft.earpage.translate.TranslationLanguages
+            val trUi = t.code == "tr"
+            ChoiceDialog(t.sourceLanguage,
+                listOf("auto" to t.autoDetect) + tl.all.map { it.code to (if (trUi) it.tr else it.en) }.sortedBy { it.second },
+                s.translateFrom, onSelect = { v ->
+                    state.repo.updateSettings { it.copy(translateFrom = v) }; state.player.onTranslationSettingsChanged(); close()
+                }, onDismiss = close)
+        }
+        Dialog.TranslateTo -> {
+            val tl = com.gursoft.earpage.translate.TranslationLanguages
+            val trUi = t.code == "tr"
+            ChoiceDialog(t.targetLanguage,
+                listOf("" to t.appLanguageOption(tl.name(t.code, trUi))) + tl.all.map { it.code to (if (trUi) it.tr else it.en) }.sortedBy { it.second },
+                s.translateTo, onSelect = { v ->
+                    state.repo.updateSettings { it.copy(translateTo = v) }; state.player.onTranslationSettingsChanged(); close()
+                }, onDismiss = close)
+        }
         Dialog.Name -> TextInputDialog(t.yourName, initial = s.userName, placeholder = t.namePlaceholder,
             onConfirm = { n -> state.repo.updateSettings { it.copy(userName = n.trim()) } }, onDismiss = close)
         Dialog.Language -> ChoiceDialog(t.language,

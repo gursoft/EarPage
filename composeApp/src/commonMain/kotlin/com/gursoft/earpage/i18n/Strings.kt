@@ -292,6 +292,19 @@ abstract class Strings {
     abstract fun voiceDesc(engine: String): String
     abstract fun installedCount(n: Int): String
 
+    // Çeviri
+    abstract val sectionTranslate: String
+    abstract val translateReadAloud: String
+    abstract val translateReadAloudSub: String
+    abstract val sourceLanguage: String
+    abstract val targetLanguage: String
+    abstract val autoDetect: String
+    abstract fun appLanguageOption(name: String): String
+    abstract val translateNote: String
+    abstract val translateNoSource: String
+    abstract fun translateModelDownloading(lang: String): String
+    abstract val translateModelFailed: String
+
     // Bildirim
     abstract val notifChannel: String
     abstract val notifChannelDesc: String
@@ -300,6 +313,18 @@ abstract class Strings {
 object Tr : Strings() {
     override val code = "tr"
     override val ttsLanguage = "tr-TR"
+
+    override val sectionTranslate = "Çeviri"
+    override val translateReadAloud = "Çevirerek seslendir"
+    override val translateReadAloudSub = "Kitap başka dildeyse cümleleri çevirip seçtiğiniz dilde okur"
+    override val sourceLanguage = "Kaynak dil (PDF)"
+    override val targetLanguage = "Hedef dil"
+    override val autoDetect = "Otomatik algıla"
+    override fun appLanguageOption(name: String) = "Uygulama dili ($name)"
+    override val translateNote = "Çeviri telefonda yapılır (Google ML Kit). Her dilin modeli ilk kullanımda bir kez indirilir (yaklaşık 30 MB), sonra internetsiz çalışır. Makine çevirisi hatalı olabilir."
+    override val translateNoSource = "Kaynak dil algılanamadı, asıl metin okunuyor"
+    override fun translateModelDownloading(lang: String) = "$lang çeviri modeli indiriliyor…"
+    override val translateModelFailed = "Çeviri modeli indirilemedi, asıl metin okunuyor."
 
     override val voiceLibrary = "Ses kütüphanesi"
     override val voiceLibrarySub = "Daha doğal okuma için indirilebilir sesler"
@@ -584,6 +609,18 @@ object Tr : Strings() {
 object En : Strings() {
     override val code = "en"
     override val ttsLanguage = "en-US"
+
+    override val sectionTranslate = "Translation"
+    override val translateReadAloud = "Translate while reading aloud"
+    override val translateReadAloudSub = "If the book is in another language, sentences are translated and read in your chosen language"
+    override val sourceLanguage = "Source language (PDF)"
+    override val targetLanguage = "Target language"
+    override val autoDetect = "Detect automatically"
+    override fun appLanguageOption(name: String) = "App language ($name)"
+    override val translateNote = "Translation runs on your phone (Google ML Kit). Each language model is downloaded once on first use (about 30 MB) and then works offline. Machine translation can contain mistakes."
+    override val translateNoSource = "Couldn't detect the source language, reading the original text"
+    override fun translateModelDownloading(lang: String) = "Downloading the $lang translation model…"
+    override val translateModelFailed = "The translation model couldn't be downloaded; reading the original text."
 
     override val voiceLibrary = "Voice library"
     override val voiceLibrarySub = "Downloadable voices for more natural reading"

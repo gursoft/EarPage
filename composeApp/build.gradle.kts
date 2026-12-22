@@ -41,6 +41,8 @@ kotlin {
             implementation(libs.pdfbox.android)
             implementation(libs.mlkit.text.recognition)
             implementation(libs.onnxruntime.android)
+            implementation(libs.mlkit.translate)
+            implementation(libs.mlkit.language.id)
         }
     }
 }

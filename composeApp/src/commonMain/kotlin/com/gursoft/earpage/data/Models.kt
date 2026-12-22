@@ -101,6 +101,12 @@ data class Settings(
     val libraryGrid: Boolean = true,
     val recentSearches: List<String> = emptyList(),
     val weeklyGoalMinutes: Int = 120,
+    /** Okurken çevir: kaynak dildeki cümleyi hedef dile çevirip seslendirir. */
+    val translateEnabled: Boolean = false,
+    /** "auto" ya da ML Kit dil kodu ("ja", "en" ...) */
+    val translateFrom: String = "auto",
+    /** "" = uygulama dili */
+    val translateTo: String = "",
 )
 
 @Serializable

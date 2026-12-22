@@ -103,7 +103,7 @@ fun PlayerScreen() {
     LaunchedEffect(installedVoices) { voices = state.player.voices() }
     LaunchedEffect(player.sleepEndsAt) { while (player.sleepEndsAt > 0) { now = nowMillis(); delay(1000) } }
     LaunchedEffect(player.sentenceIndex, player.page) {
-        if (player.sentences.isNotEmpty()) list.animateScrollToItem(maxOf(0, player.sentenceIndex - 1))
+        if (player.sentences.isNotEmpty()) list.animateScrollToItem(maxOf(0, player.sentenceIndex - 1 + (if (player.translationInfo != null) 1 else 0)))
     }
     LaunchedEffect(player.message) {
         player.message?.let { state.toast(it); state.player.clearMessage() }
@@ -135,8 +135,15 @@ fun PlayerScreen() {
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    player.translationInfo?.let { info ->
+                        item {
+                            Text(info, style = Type.overline.copy(fontSize = 11.sp), color = PlayerColors.accentBright,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                        }
+                    }
                     items(player.sentences.size) { i ->
                         val current = i == player.sentenceIndex
+                        Column {
                         Text(
                             player.sentences[i],
                             fontFamily = Serif, fontSize = 19.sp, lineHeight = 27.sp,
@@ -150,6 +157,12 @@ fun PlayerScreen() {
                                 .clickable { state.player.seekSentence(i) }
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
+                        player.translations[i]?.let { tr ->
+                            Text(tr, fontFamily = Serif, fontSize = 17.sp, lineHeight = 24.sp,
+                                color = if (current) PlayerColors.accentBright else PlayerColors.muted,
+                                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp))
+                        }
+                        }
                     }
                 }
             }
