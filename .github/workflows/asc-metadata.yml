@@ -19,6 +19,10 @@ on:
         description: Yalnız fiyat
         required: false
         default: ''
+      release:
+        description: "Bu sürümü hazırla ve incelemeye gönder (ör. 1.0.1)"
+        required: false
+        default: ''
 
 jobs:
   metadata:
@@ -41,4 +45,4 @@ jobs:
           ONLY_AGE: ${{ inputs.only_age }}
         run: |
           pip install --quiet pyjwt cryptography
-          if [ -n "${{ inputs.only_certs }}" ]; then REVOKE_DEV=$([ "${{ inputs.only_certs }}" = revoke ] && echo 1) python3 scripts/asc_certs.py; elif [ -n "${{ inputs.only_builds }}" ]; then python3 scripts/asc_builds.py; elif [ -n "${{ inputs.only_price }}" ]; then python3 scripts/asc_price.py; else python3 scripts/asc_metadata.py; fi
+          if [ -n "${{ inputs.release }}" ]; then RELEASE_VERSION="${{ inputs.release }}" python3 scripts/asc_release.py; elif [ -n "${{ inputs.only_certs }}" ]; then REVOKE_DEV=$([ "${{ inputs.only_certs }}" = revoke ] && echo 1) python3 scripts/asc_certs.py; elif [ -n "${{ inputs.only_builds }}" ]; then python3 scripts/asc_builds.py; elif [ -n "${{ inputs.only_price }}" ]; then python3 scripts/asc_price.py; else python3 scripts/asc_metadata.py; fi
