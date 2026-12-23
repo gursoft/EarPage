@@ -4,7 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -83,11 +84,11 @@ fun FocusAreaEditor(doc: PdfDoc, startPage: Int, current: ReadArea?, onSave: (Re
     val state = AppGraph.state
     var page by remember { mutableIntStateOf(startPage.coerceIn(0, maxOf(0, doc.pageCount - 1))) }
     var draft by remember { mutableStateOf(current) }
-    var dragStart by remember { mutableStateOf<Offset?>(null) }
 
-    // Alttaki okuyucunun dokunmaları almaması için tüm dokunmaları burada tüket
+    // Alttaki okuyucu dokunmaları almasın: bu katman dokunmayı "yakalar" ama tüketmez
+    // (tüketirse sayfadaki çizim hareketi iptal olur).
     Box(Modifier.fillMaxSize().background(Color(0xF2140E22)).pointerInput(Unit) {
-        awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+        awaitPointerEventScope { while (true) awaitPointerEvent() }
     }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(S.focusArea, style = Type.title.copy(fontSize = 22.sp), color = Color(0xFFF7F1FF))
@@ -101,24 +102,7 @@ fun FocusAreaEditor(doc: PdfDoc, startPage: Int, current: ReadArea?, onSave: (Re
                 LaunchedEffect(page, px) { bmp = doc.render(page, px) }
                 Box(
                     Modifier.size(w, w / aspect).background(Color.White)
-                        .pointerInput(page) {
-                            detectDragGestures(
-                                onDragStart = { o -> dragStart = o; draft = null },
-                                onDragEnd = { dragStart = null },
-                                onDragCancel = { dragStart = null },
-                                onDrag = { change, _ ->
-                                    val s0 = dragStart ?: return@detectDragGestures
-                                    val p = change.position
-                                    val sw = size.width.toFloat(); val sh = size.height.toFloat()
-                                    val x0 = (minOf(s0.x, p.x) / sw).coerceIn(0f, 1f)
-                                    val y0 = (minOf(s0.y, p.y) / sh).coerceIn(0f, 1f)
-                                    val x1 = (maxOf(s0.x, p.x) / sw).coerceIn(0f, 1f)
-                                    val y1 = (maxOf(s0.y, p.y) / sh).coerceIn(0f, 1f)
-                                    draft = ReadArea(x0, y0, x1 - x0, y1 - y0)
-                                    change.consume()
-                                },
-                            )
-                        }
+                        .pointerInput(page) { areaGestures({ draft }, { draft = it }) }
                         .then(draft?.let { Modifier.focusAreaEditing(it) } ?: Modifier),
                 ) {
                     val b = bmp
@@ -151,6 +135,68 @@ fun FocusAreaEditor(doc: PdfDoc, startPage: Int, current: ReadArea?, onSave: (Re
     }
 }
 
+private enum class Grab { New, Move, TL, TR, BL, BR }
+
+/**
+ * Parmak değdiği anda başlar (sürükleme eşiği beklenmez):
+ *  - köşe tutamağına yakınsa o köşeyi taşır,
+ *  - alanın içindeyse alanı kaydırır,
+ *  - başka yerdeyse dokunulan noktadan yeni bir dikdörtgen çizer.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.areaGestures(
+    get: () -> ReadArea?,
+    set: (ReadArea?) -> Unit,
+) {
+    val handle = 32.dp.toPx()
+    val slop = 3.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val sw = size.width.toFloat().coerceAtLeast(1f); val sh = size.height.toFloat().coerceAtLeast(1f)
+        val start = down.position
+        val a0 = get()
+        val grab = if (a0 == null) Grab.New else {
+            val l = a0.x * sw; val t = a0.y * sh; val r = (a0.x + a0.w) * sw; val b = (a0.y + a0.h) * sh
+            fun near(x: Float, y: Float) = (start - Offset(x, y)).getDistance() <= handle
+            when {
+                near(l, t) -> Grab.TL
+                near(r, t) -> Grab.TR
+                near(l, b) -> Grab.BL
+                near(r, b) -> Grab.BR
+                start.x in l..r && start.y in t..b -> Grab.Move
+                else -> Grab.New
+            }
+        }
+        down.consume()
+        var moved = false
+        while (true) {
+            val ev = awaitPointerEvent()
+            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+            if (!ch.pressed) break
+            val p = ch.position
+            if (!moved && (p - start).getDistance() < slop) { ch.consume(); continue }
+            moved = true
+            val px = (p.x / sw).coerceIn(0f, 1f); val py = (p.y / sh).coerceIn(0f, 1f)
+            val sx = (start.x / sw).coerceIn(0f, 1f); val sy = (start.y / sh).coerceIn(0f, 1f)
+            val next = when (grab) {
+                Grab.New -> rectOf(sx, sy, px, py)
+                Grab.Move -> a0!!.let { a ->
+                    val nx = (a.x + px - sx).coerceIn(0f, 1f - a.w); val ny = (a.y + py - sy).coerceIn(0f, 1f - a.h)
+                    ReadArea(nx, ny, a.w, a.h)
+                }
+                Grab.TL -> a0!!.let { rectOf(px, py, it.x + it.w, it.y + it.h) }
+                Grab.TR -> a0!!.let { rectOf(it.x, py, px, it.y + it.h) }
+                Grab.BL -> a0!!.let { rectOf(px, it.y, it.x + it.w, py) }
+                Grab.BR -> a0!!.let { rectOf(it.x, it.y, px, py) }
+            }
+            set(next)
+            ch.consume()
+        }
+    }
+}
+
+private fun rectOf(x0: Float, y0: Float, x1: Float, y1: Float) =
+    ReadArea(minOf(x0, x1), minOf(y0, y1), kotlin.math.abs(x1 - x0), kotlin.math.abs(y1 - y0))
+
 private fun Modifier.focusAreaEditing(area: ReadArea): Modifier = drawWithContent {
     drawContent()
     val l = area.x * size.width; val t = area.y * size.height
@@ -162,7 +208,7 @@ private fun Modifier.focusAreaEditing(area: ReadArea): Modifier = drawWithConten
     drawRect(shade, Offset(l + w, t), Size(size.width - l - w, h))
     drawRect(AreaColor.copy(alpha = 0.10f), Offset(l, t), Size(w, h))
     drawRect(AreaColor, Offset(l, t), Size(w, h), style = Stroke(2.dp.toPx()))
-    val r = 5.dp.toPx()
+    val r = 7.dp.toPx()
     for (c in listOf(Offset(l, t), Offset(l + w, t), Offset(l, t + h), Offset(l + w, t + h))) drawCircle(AreaColor, r, c)
 }
 
