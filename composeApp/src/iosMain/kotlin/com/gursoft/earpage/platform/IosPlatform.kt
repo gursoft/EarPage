@@ -129,6 +129,19 @@ private class IosPdfDoc(private val path: String, private val info: PdfInfoJson)
         })
     }
 
+    override suspend fun lines(index: Int): List<TextLine>? = withContext(Dispatchers.Default) {
+        runCatching { iosJson.decodeFromString<List<TextLine>>(native.pdfLines(path, index)) }.getOrNull()
+    }
+
+    override suspend fun ocrLines(index: Int): List<TextLine>? {
+        val raw = suspendCancellableCoroutine<String> { c ->
+            native.pdfOcrLines(path, index, object : StringCallback {
+                override fun onResult(value: String?) { if (c.isActive) c.resume(value.orEmpty()) }
+            })
+        }
+        return runCatching { iosJson.decodeFromString<List<TextLine>>(raw) }.getOrNull()
+    }
+
     override suspend fun outline(): List<OutlineEntry> = withContext(Dispatchers.Default) {
         runCatching { iosJson.decodeFromString<List<OutlineJson>>(native.pdfOutline(path)) }
             .getOrDefault(emptyList())

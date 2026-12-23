@@ -64,6 +64,7 @@ class LibraryRepository(private val scope: CoroutineScope) {
         val b = book(id) ?: return
         PlatformFiles.delete(b.path)
         PlatformFiles.delete(TextIndex.fileFor(id))
+        PlatformFiles.delete(TextIndex.linesFileFor(id))
         edit { d ->
             d.copy(
                 books = d.books.filterNot { it.id == id },

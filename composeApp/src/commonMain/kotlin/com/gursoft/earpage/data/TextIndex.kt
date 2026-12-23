@@ -2,6 +2,8 @@ package com.gursoft.earpage.data
 
 import com.gursoft.earpage.platform.PdfDoc
 import com.gursoft.earpage.platform.PlatformFiles
+import com.gursoft.earpage.platform.TextLine
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,6 +20,7 @@ class TextIndex {
 
     companion object {
         fun fileFor(bookId: String) = PlatformFiles.dataDir() + "/text/$bookId.json"
+        fun linesFileFor(bookId: String) = PlatformFiles.dataDir() + "/text/$bookId.lines.json"
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -69,7 +72,67 @@ class TextIndex {
 
     suspend fun forget(bookId: String) = mutex.withLock {
         cache.remove(bookId)
+        lineCache.remove(bookId)
         PlatformFiles.delete(fileFor(bookId))
+        PlatformFiles.delete(linesFileFor(bookId))
+    }
+
+    /* ---------- Satırlar: üst/alt bilgi ayıklama ve Odak Alanı ---------- */
+
+    private val lineSerializer = MapSerializer(Int.serializer(), ListSerializer(TextLine.serializer()))
+    private val lineCache = HashMap<String, MutableMap<Int, List<TextLine>>>()
+    private val lineMutex = Mutex()
+    private var unsaved = 0
+
+    private fun loadLines(bookId: String): MutableMap<Int, List<TextLine>> =
+        lineCache.getOrPut(bookId) {
+            PlatformFiles.readText(linesFileFor(bookId))
+                ?.let { runCatching { json.decodeFromString(lineSerializer, it) }.getOrNull() }
+                ?.toMutableMap() ?: mutableMapOf()
+        }
+
+    /** Sayfanın konumlu satırları (yoksa çıkarılır ve saklanır). null: bu kitapta konum bilgisi yok. */
+    suspend fun lines(bookId: String, doc: PdfDoc, page: Int, allowOcr: Boolean): List<TextLine>? {
+        if (doc.reflowable || page !in 0 until doc.pageCount) return null
+        lineMutex.withLock { loadLines(bookId)[page] }?.let { if (it.isNotEmpty() || !allowOcr) return it }
+        var fromOcr = false
+        val found = withContext(Dispatchers.Default) {
+            var l = runCatching { doc.lines(page) }.getOrNull()
+            if (l.isNullOrEmpty() && allowOcr) {
+                runCatching { doc.ocrLines(page) }.getOrNull()?.let { if (it.isNotEmpty()) fromOcr = true; l = it }
+            }
+            l
+        } ?: return null
+        lineMutex.withLock {
+            loadLines(bookId)[page] = found
+            // Metinli sayfalar hızlı çıkarılır; diske arada bir yaz. OCR sonucu pahalı: hemen yaz.
+            unsaved++
+            if (fromOcr || unsaved >= 12) {
+                PlatformFiles.writeText(linesFileFor(bookId), json.encodeToString(lineSerializer, loadLines(bookId)))
+                unsaved = 0
+            }
+        }
+        return found
+    }
+
+    /**
+     * Seslendirilecek metin: istenirse üst/alt bilgiler ve sayfa numaraları atılır,
+     * Odak Alanı varsa yalnızca onun içindeki satırlar alınır.
+     */
+    suspend fun readable(book: Book, doc: PdfDoc, page: Int, allowOcr: Boolean, readHeaders: Boolean): String {
+        val area = book.focusArea
+        if (doc.reflowable || (readHeaders && area == null)) return page(book.id, doc, page, allowOcr)
+        val lines = lines(book.id, doc, page, allowOcr) ?: return page(book.id, doc, page, allowOcr)
+        var keep = lines
+        if (area != null) keep = keep.filter { area.contains(it.cx, it.cy) }
+        if (!readHeaders && keep.isNotEmpty()) {
+            val neighbours = listOf(page - 1, page + 1, page - 2, page + 2)
+                .filter { it in 0 until doc.pageCount }
+                .mapNotNull { lines(book.id, doc, it, allowOcr = false) }
+            val drop = HeaderFooter.find(lines, neighbours)
+            keep = keep.filterNot { it in drop }
+        }
+        return cleanPdfText(keep.joinToString("\n") { it.t })
     }
 
     /** PDF metnindeki satır sonlarını ve heceleme tirelerini düzeltir (Regex kullanmaz: iOS'ta güvenli). */

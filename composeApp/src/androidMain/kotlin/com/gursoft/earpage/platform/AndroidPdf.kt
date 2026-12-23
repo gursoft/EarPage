@@ -13,6 +13,7 @@ import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -92,6 +93,67 @@ private class AndroidPdfDoc(
                     endPage = index + 1
                 }.getText(doc)
             }.getOrDefault("")
+        }
+    }
+
+    /** Kelime parçalarını konumlarıyla toplayan metin ayıklayıcı. */
+    private class PositionStripper(val pageW: Float, val pageH: Float) : PDFTextStripper() {
+        val parts = ArrayList<TextLine>()
+        override fun writeString(text: String?, textPositions: MutableList<TextPosition>?) {
+            val ps = textPositions ?: return
+            if (ps.isEmpty() || text.isNullOrBlank()) return
+            var x0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE
+            var top = Float.MAX_VALUE; var base = -Float.MAX_VALUE
+            for (p in ps) {
+                x0 = minOf(x0, p.xDirAdj); x1 = maxOf(x1, p.xDirAdj + p.widthDirAdj)
+                top = minOf(top, p.yDirAdj - p.heightDir); base = maxOf(base, p.yDirAdj)
+            }
+            if (pageW <= 0f || pageH <= 0f) return
+            val h = (base - top).coerceAtLeast(1f)
+            parts += TextLine(text, x0 / pageW, top / pageH, (x1 - x0).coerceAtLeast(0f) / pageW, h / pageH)
+        }
+    }
+
+    override suspend fun lines(index: Int): List<TextLine>? = withContext(Dispatchers.IO) {
+        val doc = pdfBox() ?: return@withContext null
+        synchronized(boxLock) {
+            runCatching {
+                val page = doc.getPage(index)
+                val box = page.cropBox
+                val rotated = (page.rotation % 180 + 180) % 180 == 90
+                val w = if (rotated) box.height else box.width
+                val h = if (rotated) box.width else box.height
+                val st = PositionStripper(w, h).apply {
+                    sortByPosition = true
+                    startPage = index + 1
+                    endPage = index + 1
+                }
+                st.getText(doc)
+                groupIntoLines(st.parts)
+            }.getOrNull()
+        }
+    }
+
+    override suspend fun ocrLines(index: Int): List<TextLine>? {
+        val bmp = withContext(Dispatchers.IO) { renderBitmap(index, 1700) } ?: return null
+        val w = bmp.width.toFloat(); val h = bmp.height.toFloat()
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        return try {
+            suspendCancellableCoroutine { cont ->
+                recognizer.process(InputImage.fromBitmap(bmp, 0))
+                    .addOnSuccessListener { result ->
+                        val out = ArrayList<TextLine>()
+                        for (b in result.textBlocks) for (l in b.lines) {
+                            val r = l.boundingBox ?: continue
+                            out += TextLine(l.text, r.left / w, r.top / h, r.width() / w, r.height() / h)
+                        }
+                        cont.resume(out)
+                    }
+                    .addOnFailureListener { cont.resume(null) }
+            }
+        } finally {
+            recognizer.close()
+            bmp.recycle()
         }
     }
 

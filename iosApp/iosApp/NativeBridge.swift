@@ -191,6 +191,70 @@ final class NativeBridge: NSObject, IosNative {
         }
     }
 
+    /// Sayfa uzayındaki dikdörtgeni, görünen (döndürülmüş) sayfaya göre 0..1 ve sol üst başlangıçlı dikdörtgene çevirir.
+    private func normRect(_ r: CGRect, _ page: PDFPage) -> [String: Double] {
+        let b = page.bounds(for: .mediaBox)
+        guard b.width > 0, b.height > 0 else { return ["x": 0, "y": 0, "w": 0, "h": 0] }
+        let u0 = Double((r.minX - b.minX) / b.width), u1 = Double((r.maxX - b.minX) / b.width)
+        let v0 = Double((b.maxY - r.maxY) / b.height), v1 = Double((b.maxY - r.minY) / b.height)
+        let rot = ((page.rotation % 360) + 360) % 360
+        func map(_ u: Double, _ v: Double) -> (Double, Double) {
+            switch rot {
+            case 90: return (1 - v, u)
+            case 180: return (1 - u, 1 - v)
+            case 270: return (v, 1 - u)
+            default: return (u, v)
+            }
+        }
+        let a = map(u0, v0), c = map(u1, v1)
+        let x = min(a.0, c.0), y = min(a.1, c.1)
+        return ["x": x, "y": y, "w": abs(a.0 - c.0), "h": abs(a.1 - c.1)]
+    }
+
+    /// JSON: [{"t":"","x":0,"y":0,"w":0,"h":0}] (okuma sırasında satırlar)
+    func pdfLines(path: String, page: Int32) -> String {
+        pdfQueue.sync {
+            guard let d = doc(path), let p = d.page(at: Int(page)),
+                  let sel = p.selection(for: p.bounds(for: .mediaBox)) else { return "[]" }
+            var out: [[String: Any]] = []
+            for line in sel.selectionsByLine() {
+                let t = (line.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if t.isEmpty { continue }
+                var item: [String: Any] = normRect(line.bounds(for: p), p)
+                item["t"] = t
+                out.append(item)
+            }
+            return json(out)
+        }
+    }
+
+    func pdfOcrLines(path: String, page: Int32, done: StringCallback) {
+        pdfQueue.async {
+            guard let d = self.doc(path), let p = d.page(at: Int(page)) else { done.onResult(value: "[]"); return }
+            let img = self.renderImage(p, widthPx: 1700)
+            guard let cg = img.cgImage else { done.onResult(value: "[]"); return }
+            var out: [[String: Any]] = []
+            let request = VNRecognizeTextRequest { req, _ in
+                let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
+                for o in obs {
+                    guard let t = o.topCandidates(1).first?.string else { continue }
+                    let bb = o.boundingBox
+                    out.append(["t": t, "x": Double(bb.minX), "y": Double(1 - bb.maxY),
+                                "w": Double(bb.width), "h": Double(bb.height)])
+                }
+            }
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            if let supported = try? request.supportedRecognitionLanguages() {
+                let wanted = ["tr-TR", "en-US"].filter { supported.contains($0) }
+                if !wanted.isEmpty { request.recognitionLanguages = wanted }
+            }
+            if #available(iOS 16.0, *) { request.automaticallyDetectsLanguage = true }
+            try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
+            done.onResult(value: self.json(out))
+        }
+    }
+
     func pdfOutline(path: String) -> String {
         pdfQueue.sync {
             guard let d = doc(path), let root = d.outlineRoot else { return "[]" }

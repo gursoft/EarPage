@@ -41,6 +41,9 @@ interface IosNative {
     fun pdfRender(path: String, page: Int, width: Int, done: DataCallback)
     fun pdfText(path: String, page: Int): String
     fun pdfOcr(path: String, page: Int, done: StringCallback)
+    /** JSON: [{"t":"","x":0,"y":0,"w":0,"h":0}] sayfaya göre 0..1, sol üst başlangıç */
+    fun pdfLines(path: String, page: Int): String
+    fun pdfOcrLines(path: String, page: Int, done: StringCallback)
     /** JSON: [{"title":"","page":0,"level":0}] */
     fun pdfOutline(path: String): String
     fun pdfClose(path: String)

@@ -152,6 +152,21 @@ abstract class Strings {
     abstract val highlightSentenceSub: String
     abstract val keepScreenOn: String
     abstract val keepScreenOnSub: String
+    abstract val readingSection: String
+    abstract val readHeaders: String
+    abstract val readHeadersSub: String
+    abstract val focusArea: String
+    abstract val focusAreaOff: String
+    abstract val focusAreaOn: String
+    abstract val focusAreaDraw: String
+    abstract val focusAreaRedraw: String
+    abstract val focusAreaRemove: String
+    abstract val focusAreaHint: String
+    abstract val focusAreaSaved: String
+    abstract val focusAreaRemoved: String
+    abstract val focusAreaTooSmall: String
+    abstract val focusAreaPdfOnly: String
+    abstract val focusAreaWhere: String
     abstract val textSizeNames: List<String>
 
     // Oynatıcı
@@ -489,6 +504,21 @@ object Tr : Strings() {
     override val highlightSentenceSub = "Sesli dinlerken metin görünümünde takip et"
     override val keepScreenOn = "Ekran açık kalsın"
     override val keepScreenOnSub = "Okurken ekran kararmaz"
+    override val readingSection = "Sesli okuma"
+    override val readHeaders = "Üst ve alt bilgileri oku"
+    override val readHeadersSub = "Kapalıyken sayfa numaraları ve kenarlarda tekrar eden başlıklar atlanır"
+    override val focusArea = "Odak Alanı"
+    override val focusAreaOff = "Kapalı: sayfanın tamamı okunur"
+    override val focusAreaOn = "Açık: her sayfada yalnızca çizdiğin alan okunur"
+    override val focusAreaDraw = "Alan çiz"
+    override val focusAreaRedraw = "Yeniden çiz"
+    override val focusAreaRemove = "Kaldır"
+    override val focusAreaHint = "Okunmasını istediğin bölümü parmağınla dikdörtgen olarak çiz. Bu kitapta her sayfada yalnızca bu alan okunur."
+    override val focusAreaSaved = "Odak Alanı bu kitap için kaydedildi"
+    override val focusAreaRemoved = "Odak Alanı kaldırıldı"
+    override val focusAreaTooSmall = "Alan çok küçük, biraz daha büyük çiz"
+    override val focusAreaPdfOnly = "Odak Alanı yalnızca PDF kitaplarda çizilir"
+    override val focusAreaWhere = "Her sayfada yalnızca seçtiğin bölüm okunur. Kitabı aç, Aa › Odak Alanı › Alan çiz. Her kitap için ayrı kaydedilir."
     override val textSizeNames = listOf("En küçük", "Küçük", "Orta-küçük", "Orta", "Orta-büyük", "Büyük", "En büyük")
 
     override val nowReadingAloud = "SESLİ OKUNUYOR"
@@ -785,6 +815,21 @@ object En : Strings() {
     override val highlightSentenceSub = "Follow along in text view while listening"
     override val keepScreenOn = "Keep screen on"
     override val keepScreenOnSub = "The screen won't dim while reading"
+    override val readingSection = "Read aloud"
+    override val readHeaders = "Read headers and footers"
+    override val readHeadersSub = "When off, page numbers and repeated titles at the page edges are skipped"
+    override val focusArea = "Focus Area"
+    override val focusAreaOff = "Off: the whole page is read"
+    override val focusAreaOn = "On: only the area you drew is read on every page"
+    override val focusAreaDraw = "Draw area"
+    override val focusAreaRedraw = "Redraw"
+    override val focusAreaRemove = "Remove"
+    override val focusAreaHint = "Draw a rectangle with your finger around the part you want read. In this book, only this area is read on every page."
+    override val focusAreaSaved = "Focus Area saved for this book"
+    override val focusAreaRemoved = "Focus Area removed"
+    override val focusAreaTooSmall = "The area is too small, draw a bigger one"
+    override val focusAreaPdfOnly = "The Focus Area can be drawn on PDF books"
+    override val focusAreaWhere = "Only the part you choose is read on every page. Open a book, then Aa › Focus Area › Draw area. Saved separately for each book."
     override val textSizeNames = listOf("Smallest", "Small", "Medium-small", "Medium", "Medium-large", "Large", "Largest")
 
     override val nowReadingAloud = "NOW READING ALOUD"

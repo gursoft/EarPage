@@ -127,6 +127,11 @@ fun SettingsScreen() {
                 player.sleepMinutes > 0 -> t.minutesLong(player.sleepMinutes)
                 else -> t.off
             }, onClick = { dialog = Dialog.Sleep })
+            fun setHeaders(on: Boolean) { state.repo.updateSettings { it.copy(readHeaders = on) }; state.player.onReadingAreaChanged() }
+            SettingsRow(t.readHeaders, sub = t.readHeadersSub, onClick = { setHeaders(!s.readHeaders) }) {
+                AppSwitch(s.readHeaders) { on -> setHeaders(on) }
+            }
+            SettingsRow(t.focusArea, sub = t.focusAreaWhere)
         }
 
         SectionLabel(t.sectionTranslate)

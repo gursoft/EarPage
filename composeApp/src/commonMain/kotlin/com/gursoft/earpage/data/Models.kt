@@ -25,6 +25,8 @@ data class Book(
     /** Metin dizini tamamlandı mı (arama ve sesli okuma için). */
     val indexed: Boolean = false,
     val hasText: Boolean = true,
+    /** Odak Alanı: her sayfada yalnızca bu dikdörtgenin içi okunur (null: tüm sayfa). */
+    val focusArea: ReadArea? = null,
 ) {
     val progress: Float get() = if (pageCount <= 1) 0f else currentPage / (pageCount - 1).toFloat()
     val isStarted: Boolean get() = lastOpenedAt > 0
@@ -34,6 +36,12 @@ data class Book(
      * mutlak yol saklamak yerine books klasörüne göre çözülür.
      */
     val path: String get() = PlatformFiles.booksDir() + "/" + filePath.substringAfterLast('/')
+}
+
+/** Sayfa üzerinde dikdörtgen; 0..1 aralığında, sol üst köşe başlangıç. */
+@Serializable
+data class ReadArea(val x: Float, val y: Float, val w: Float, val h: Float) {
+    fun contains(cx: Float, cy: Float) = cx >= x && cx <= x + w && cy >= y && cy <= y + h
 }
 
 @Serializable
@@ -87,6 +95,8 @@ data class Settings(
     /** -1: sistem parlaklığı */
     val brightness: Float = -1f,
     val highlightSentence: Boolean = true,
+    /** Üst bilgi, alt bilgi ve sayfa numaraları da okunsun mu (varsayılan: atlanır). */
+    val readHeaders: Boolean = false,
     val textMode: Boolean = false,
     val keepScreenOn: Boolean = true,
     val voiceId: String? = null,

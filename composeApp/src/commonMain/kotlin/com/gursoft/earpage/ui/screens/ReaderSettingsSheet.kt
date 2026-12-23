@@ -51,7 +51,13 @@ import com.gursoft.earpage.ui.components.Segmented
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReaderSettingsSheet(onDismiss: () -> Unit) {
+fun ReaderSettingsSheet(
+    onDismiss: () -> Unit,
+    bookId: String? = null,
+    /** PDF kitapta sayfa görünümündeyse Odak Alanı çizilebilir. */
+    canDrawArea: Boolean = false,
+    onDrawArea: () -> Unit = {},
+) {
     val state = AppGraph.state
     val data by state.repo.data.collectAsState()
     val s = data.settings
@@ -156,6 +162,39 @@ fun ReaderSettingsSheet(onDismiss: () -> Unit) {
 
             Column {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
+                Spacer(Modifier.height(14.dp))
+                Text(S.readingSection, style = Type.small.copy(fontWeight = FontWeight.SemiBold), color = C.muted)
+                ToggleRow(S.readHeaders, S.readHeadersSub, s.readHeaders) { on ->
+                    update { it.copy(readHeaders = on) }
+                    state.player.onReadingAreaChanged()
+                }
+                val book = bookId?.let { id -> data.books.firstOrNull { it.id == id } }
+                if (book != null) {
+                    val area = book.focusArea
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(S.focusArea, style = Type.body, color = C.ink)
+                            Text(
+                                when {
+                                    !canDrawArea && area == null -> S.focusAreaPdfOnly
+                                    area != null -> S.focusAreaOn
+                                    else -> S.focusAreaOff
+                                },
+                                style = Type.caption, color = C.muted,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        if (area != null) {
+                            SmallAction(S.focusAreaRemove, C.muted) {
+                                state.repo.updateBook(book.id) { it.copy(focusArea = null) }
+                                state.player.onReadingAreaChanged()
+                                state.toast(com.gursoft.earpage.i18n.I18n.current.focusAreaRemoved)
+                            }
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        if (canDrawArea) SmallAction(if (area != null) S.focusAreaRedraw else S.focusAreaDraw, C.read) { onDrawArea() }
+                    }
+                }
                 ToggleRow(S.highlightSentence, S.highlightSentenceSub, s.highlightSentence) { on ->
                     update { it.copy(highlightSentence = on) }
                 }
@@ -165,6 +204,14 @@ fun ReaderSettingsSheet(onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun SmallAction(text: String, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Text(text, style = Type.bodyStrong.copy(fontSize = 14.sp), color = color,
+        modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+            .border(1.dp, C.line, RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp))
 }
 
 @Composable

@@ -136,6 +136,7 @@ fun ReaderScreen(bookId: String) {
         setScreenBrightness(if (settings.brightness < 0) null else settings.brightness)
         onDispose { setScreenBrightness(null) }
     }
+    DisposableEffect(Unit) { onDispose { state.focusEditorOpen = false } }
     DisposableEffect(settings.keepScreenOn) {
         keepScreenOn(settings.keepScreenOn)
         onDispose { keepScreenOn(false) }
@@ -163,7 +164,7 @@ fun ReaderScreen(bookId: String) {
             d == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = C.read)
             settings.textMode || d.reflowable -> TextModeContent(book, d, settings, palette, player, page, jumpTo,
                 onJumpDone = { jumpTo = null }, onPage = { page = it }, onTap = { chrome = !chrome })
-            else -> PdfContent(d, settings, palette, page, jumpTo,
+            else -> PdfContent(d, settings, palette, page, jumpTo, book.focusArea,
                 onJumpDone = { jumpTo = null }, onPage = { page = it }, onTap = { chrome = !chrome },
                 onToggleZoom = { state.repo.updateSettings { s -> s.copy(pdfZoom = if (s.pdfZoom > 1.05f) 1f else 2f) } })
         }
@@ -234,7 +235,21 @@ fun ReaderScreen(bookId: String) {
         }
     }
 
-    if (state.readerSheetOpen) ReaderSettingsSheet(onDismiss = { state.readerSheetOpen = false })
+    if (state.readerSheetOpen) ReaderSettingsSheet(
+        onDismiss = { state.readerSheetOpen = false },
+        bookId = bookId,
+        canDrawArea = doc?.reflowable == false,
+        onDrawArea = { state.readerSheetOpen = false; state.focusEditorOpen = true },
+    )
+    val ed = doc
+    if (state.focusEditorOpen && ed != null) FocusAreaEditor(ed, page, book.focusArea,
+        onSave = { area ->
+            state.repo.updateBook(bookId) { it.copy(focusArea = area) }
+            state.player.onReadingAreaChanged()
+            state.toast(I18n.current.focusAreaSaved)
+            state.focusEditorOpen = false
+        },
+        onCancel = { state.focusEditorOpen = false })
     if (noteDialog) TextInputDialog(S.noteFor(page + 1), placeholder = S.notePlaceholder, singleLine = false,
         onConfirm = { state.repo.addNote(bookId, page, it); state.toast(I18n.current.noteAdded) }, onDismiss = { noteDialog = false })
     if (gotoDialog) TextInputDialog(S.goToPage, placeholder = "1 – ${book.pageCount}", confirm = S.go,
@@ -324,6 +339,7 @@ private fun PdfContent(
     palette: ReaderPalette,
     page: Int,
     jumpTo: Int?,
+    area: com.gursoft.earpage.data.ReadArea?,
     onJumpDone: () -> Unit,
     onPage: (Int) -> Unit,
     onTap: () -> Unit,
@@ -347,7 +363,7 @@ private fun PdfContent(
                         .then(if (zoom > 1f) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
                 ) {
                     Box(Modifier.heightIn(min = screenHeight).padding(top = 64.dp, bottom = 120.dp), contentAlignment = Alignment.Center) {
-                        PdfPage(doc, i, Modifier.width(pageWidth), filter)
+                        PdfPage(doc, i, Modifier.width(pageWidth), filter, area)
                     }
                 }
             }
@@ -362,7 +378,7 @@ private fun PdfContent(
                     contentPadding = PaddingValues(top = 72.dp, bottom = 180.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(doc.pageCount, key = { it }) { i -> PdfPage(doc, i, Modifier.fillMaxWidth(), filter) }
+                    items(doc.pageCount, key = { it }) { i -> PdfPage(doc, i, Modifier.fillMaxWidth(), filter, area) }
                 }
             }
         }
@@ -370,8 +386,9 @@ private fun PdfContent(
 }
 
 @Composable
-private fun PdfPage(doc: PdfDoc, index: Int, modifier: Modifier, filter: ColorFilter?) {
-    BoxWithConstraints(modifier.aspectRatio(doc.pageAspect(index).coerceIn(0.2f, 5f)).background(Color.White)) {
+private fun PdfPage(doc: PdfDoc, index: Int, modifier: Modifier, filter: ColorFilter?, area: com.gursoft.earpage.data.ReadArea? = null) {
+    BoxWithConstraints(modifier.aspectRatio(doc.pageAspect(index).coerceIn(0.2f, 5f)).background(Color.White)
+        .then(if (area != null) Modifier.focusAreaOutline(area, dim = true) else Modifier)) {
         val px = with(LocalDensity.current) { maxWidth.toPx() }.toInt().coerceAtMost(2600)
         var bmp by remember(index) { mutableStateOf<ImageBitmap?>(null) }
         LaunchedEffect(index, px) {
@@ -425,7 +442,9 @@ private fun TextModeContent(
     ) {
         items(doc.pageCount, key = { it }) { i ->
             var text by remember(i) { mutableStateOf<String?>(null) }
-            LaunchedEffect(i) { text = state.textIndex.page(book.id, doc, i, allowOcr = settings.ocrOnImport) }
+            LaunchedEffect(i, book.focusArea, settings.readHeaders) {
+                text = state.textIndex.readable(book, doc, i, allowOcr = settings.ocrOnImport, readHeaders = settings.readHeaders)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(S.pageUpper(i + 1), style = Type.overline, color = palette.muted)
                 val t = text

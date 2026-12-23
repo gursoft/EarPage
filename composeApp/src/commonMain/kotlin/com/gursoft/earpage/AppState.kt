@@ -93,6 +93,8 @@ class AppState {
     val stack = mutableStateListOf<Screen>(if (repo.settings.onboardingDone) Screen.Library else Screen.Onboarding)
     val current: Screen get() = stack.last()
     var readerSheetOpen by mutableStateOf(false)
+    /** Okuyucuda Odak Alanı çizim ekranı açık mı. */
+    var focusEditorOpen by mutableStateOf(false)
 
     fun navigate(screen: Screen) {
         if (stack.lastOrNull() == screen) return
@@ -113,6 +115,7 @@ class AppState {
     /** true: geri gidildi; false: uygulamadan çıkılmalı. */
     fun back(): Boolean {
         if (readerSheetOpen) { readerSheetOpen = false; return true }
+        if (focusEditorOpen) { focusEditorOpen = false; return true }
         if (stack.size > 1) { stack.removeAt(stack.lastIndex); return true }
         if (current != Screen.Library && current != Screen.Onboarding) { switchTab(Screen.Library); return true }
         return false

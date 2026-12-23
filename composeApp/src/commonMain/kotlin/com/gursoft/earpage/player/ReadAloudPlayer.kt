@@ -128,7 +128,8 @@ class ReadAloudPlayer(
             _state.update { it.copy(loading = false, playing = false, message = I18n.current.pdfOpenFailed) }
             return
         }
-        val text = textIndex.page(book.id, doc, page, allowOcr = repo.settings.ocrOnImport)
+        val fresh = repo.book(book.id) ?: book
+        val text = textIndex.readable(fresh, doc, page, allowOcr = repo.settings.ocrOnImport, readHeaders = repo.settings.readHeaders)
         if (gen != generation) return
         val sentences = SentenceSplitter.split(text)
         pageText = text
@@ -257,6 +258,17 @@ class ReadAloudPlayer(
     }
 
     /** Çeviri ayarı değişince okunan cümleyi yeniden başlatır. */
+    /** Üst/alt bilgi ayarı ya da Odak Alanı değişti: sayfa metnini yeniden hazırla. */
+    fun onReadingAreaChanged() {
+        val s = _state.value
+        val id = s.bookId ?: return
+        val book = repo.book(id) ?: return
+        val wasPlaying = s.playing
+        stopSpeaking()
+        _state.update { it.copy(playing = false, sentences = emptyList(), loading = true) }
+        scope.launch { loadPage(book, s.page, 0, wasPlaying) }
+    }
+
     fun onTranslationSettingsChanged() {
         pageLang = null
         _state.update { it.copy(translations = emptyMap(), translationInfo = null) }
